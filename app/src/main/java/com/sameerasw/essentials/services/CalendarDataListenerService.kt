@@ -17,7 +17,6 @@ import com.google.gson.Gson
 import com.sameerasw.essentials.R
 import com.sameerasw.essentials.tile.MainTileService
 import com.sameerasw.essentials.tile.PhoneBatteryTileService
-import com.sameerasw.essentials.utils.AdbDiscoveryHolder
 import com.sameerasw.essentials.utils.HapticUtil
 import com.sameerasw.essentials.utils.SoundUtil
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
@@ -34,74 +33,9 @@ class CalendarDataListenerService : WearableListenerService() {
 
         fun sendStatusUpdateToPhone(context: Context) {
             val hasPermission = context.checkCallingOrSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            val isAdbWifiEnabled = android.provider.Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
-            
-            var ipAddress = ""
-            try {
-                val interfaces = java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
-                for (networkInterface in interfaces) {
-                    val addresses = java.util.Collections.list(networkInterface.inetAddresses)
-                    for (address in addresses) {
-                        if (!address.isLoopbackAddress) {
-                            val hostAddress = address.hostAddress
-                            if (hostAddress != null && hostAddress.contains(".") && !hostAddress.contains(":")) {
-                                ipAddress = hostAddress
-                                break
-                            }
-                        }
-                    }
-                    if (ipAddress.isNotBlank()) break
-                }
-            } catch (_: Exception) { }
-            var adbPort = -1
-            if (isAdbWifiEnabled) {
-                try {
-                    val discovered = AdbDiscoveryHolder.getDiscoveredServices()
-                    val matching = discovered.firstOrNull { it.hostAddress == ipAddress } ?: discovered.firstOrNull()
-                    if (matching != null && matching.port > 0) {
-                        adbPort = matching.port
-                    } else {
-                        val port = android.provider.Settings.Global.getInt(context.contentResolver, "adb_wifi_port", -1)
-                        if (port > 0) {
-                            adbPort = port
-                        }
-                    }
-                } catch (_: Exception) { }
-            } else {
-                AdbDiscoveryHolder.stop()
-            }
-
-            var wifiSsid = ""
-            try {
-                val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    val activeNetwork = cm?.activeNetwork
-                    val capabilities = cm?.getNetworkCapabilities(activeNetwork)
-                    val transportInfo = capabilities?.transportInfo
-                    if (transportInfo is android.net.wifi.WifiInfo) {
-                        val raw = transportInfo.ssid
-                        if (!raw.isNullOrBlank() && raw != "<unknown ssid>") {
-                            wifiSsid = raw.removePrefix("\"").removeSuffix("\"")
-                        }
-                    }
-                }
-                if (wifiSsid.isBlank()) {
-                    val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
-                    val wifiInfo = wifiManager?.connectionInfo
-                    val rawSsid = wifiInfo?.ssid
-                    if (!rawSsid.isNullOrBlank() && rawSsid != "<unknown ssid>") {
-                        wifiSsid = rawSsid.removePrefix("\"").removeSuffix("\"")
-                    }
-                }
-            } catch (_: Exception) { }
-
             val jsonObj = org.json.JSONObject().apply {
-                put("adb_wifi_enabled", isAdbWifiEnabled)
                 put("write_secure_settings_granted", hasPermission)
                 put("version_code", com.sameerasw.essentials.BuildConfig.VERSION_CODE)
-                put("ip_address", ipAddress)
-                put("adb_port", adbPort)
-                put("wifi_ssid", wifiSsid)
             }
             val data = jsonObj.toString().toByteArray(Charsets.UTF_8)
             
@@ -113,13 +47,6 @@ class CalendarDataListenerService : WearableListenerService() {
                 }
             }
         }
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        try {
-            AdbDiscoveryHolder.initialize(this)
-        } catch (_: Exception) { }
     }
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
@@ -438,22 +365,7 @@ class CalendarDataListenerService : WearableListenerService() {
 
     override fun onMessageReceived(messageEvent: com.google.android.gms.wearable.MessageEvent) {
         super.onMessageReceived(messageEvent)
-        if (messageEvent.path == "/toggle_watch_adb_wifi") {
-            val hasPermission = checkCallingOrSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (hasPermission) {
-                val isAdbWifiEnabled = android.provider.Settings.Global.getInt(contentResolver, "adb_wifi_enabled", 0) == 1
-                val newValue = if (isAdbWifiEnabled) 0 else 1
-                try {
-                    android.provider.Settings.Global.putInt(contentResolver, "adb_wifi_enabled", newValue)
-                    if (newValue == 1) AdbDiscoveryHolder.initialize(this) else AdbDiscoveryHolder.stop()
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to write adb_wifi_enabled setting", e)
-                }
-            }
-            sendStatusUpdateToPhone(this)
-        } else if (messageEvent.path == "/request_watch_status") {
-            // Restart mDNS discovery to ensure fresh ADB ports and send status, similar to AirSync
-            AdbDiscoveryHolder.restartDiscovery(this)
+        if (messageEvent.path == "/request_watch_status") {
             sendStatusUpdateToPhone(this)
             CoroutineScope(Dispatchers.IO).launch {
                 delay(2000)

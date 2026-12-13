@@ -29,6 +29,11 @@ object UpdateStore {
     var autoInstall = false
 
     @Volatile
+    var isCancelled = false
+
+    val dismissals = MutableStateFlow(0)
+
+    @Volatile
     var expectedSize = 0L
 
     fun receivedFraction(context: Context): Float {
@@ -52,6 +57,17 @@ object UpdateStore {
     fun clear(context: Context) {
         updateDir(context).deleteRecursively()
         state.value = UpdateState.Idle
+    }
+
+    fun cancel(context: Context) {
+        isCancelled = true
+        autoInstall = false
+        UpdateDownloader.cancel()
+        val installer = context.packageManager.packageInstaller
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        clear(context)
+        UpdateNotification.dismiss(context)
+        dismissals.value++
     }
 
     fun set(

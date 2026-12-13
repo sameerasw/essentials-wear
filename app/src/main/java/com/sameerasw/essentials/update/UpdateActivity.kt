@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.CompactChip
@@ -49,6 +50,8 @@ import com.sameerasw.essentials.services.CalendarDataListenerService
 import com.sameerasw.essentials.utils.HapticUtil
 import com.sameerasw.essentials.utils.ThemeUtil
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private const val PROGRESS_POLL_MS = 250L
 private const val ARC_START_ANGLE = 0f
@@ -63,6 +66,11 @@ class UpdateActivity : ComponentActivity() {
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         UpdateStore.restore(this)
+        val openedAt = UpdateStore.dismissals.value
+        lifecycleScope.launch {
+            UpdateStore.dismissals.first { it != openedAt }
+            finish()
+        }
         setContent {
             EssentialsTheme {
                 UpdateScreen(canInstall.value)

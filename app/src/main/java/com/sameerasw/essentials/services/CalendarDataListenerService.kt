@@ -19,6 +19,7 @@ import com.sameerasw.essentials.tile.MainTileService
 import com.sameerasw.essentials.tile.PhoneBatteryTileService
 import com.sameerasw.essentials.update.UpdateDownloader
 import com.sameerasw.essentials.update.UpdatePrompt
+import com.sameerasw.essentials.update.UpdateStore
 import com.sameerasw.essentials.utils.HapticUtil
 import com.sameerasw.essentials.utils.SoundUtil
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
@@ -378,6 +379,8 @@ class CalendarDataListenerService : WearableListenerService() {
             }
         } else if (messageEvent.path == "/open_update") {
             UpdatePrompt.open(this)
+        } else if (messageEvent.path == "/update_cancel") {
+            UpdateStore.cancel(this)
         } else if (messageEvent.path == "/update_download") {
             UpdateDownloader.start(this, messageEvent.data)
         } else if (messageEvent.path == "/set_notification_sound") {

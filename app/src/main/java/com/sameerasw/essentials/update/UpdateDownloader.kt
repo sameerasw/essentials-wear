@@ -36,6 +36,7 @@ object UpdateDownloader {
     ) {
         val appContext = context.applicationContext
         val current = generation.incrementAndGet()
+        UpdateStore.isCancelled = false
         scope.launch {
             try {
                 val request = JSONObject(String(payload, Charsets.UTF_8))

@@ -11,6 +11,7 @@ class UpdateChannelService : WearableListenerService() {
     override fun onChannelOpened(channel: ChannelClient.Channel) {
         if (!channel.path.startsWith(PATH_PREFIX)) return
         UpdateDownloader.cancel()
+        UpdateStore.isCancelled = false
         val target = UpdateStore.incomingApk(this)
         UpdateStore.clear(this)
         target.parentFile?.mkdirs()
@@ -25,7 +26,7 @@ class UpdateChannelService : WearableListenerService() {
             Tasks.await(Wearable.getChannelClient(this).receiveFile(channel, Uri.fromFile(target), false))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to receive update", e)
-            UpdateStore.set(this, UpdateState.Failed("transfer"))
+            if (!UpdateStore.isCancelled) UpdateStore.set(this, UpdateState.Failed("transfer"))
         }
     }
 
@@ -36,6 +37,7 @@ class UpdateChannelService : WearableListenerService() {
     ) {
         if (!channel.path.startsWith(PATH_PREFIX)) return
         Wearable.getChannelClient(this).close(channel)
+        if (UpdateStore.isCancelled) return
 
         val (size, sha256) =
             channel.path.removePrefix(PATH_PREFIX).split("/").let {

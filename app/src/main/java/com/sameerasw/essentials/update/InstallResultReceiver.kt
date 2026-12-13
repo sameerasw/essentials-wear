@@ -10,6 +10,7 @@ class InstallResultReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        if (UpdateStore.isCancelled) return
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) ?: return

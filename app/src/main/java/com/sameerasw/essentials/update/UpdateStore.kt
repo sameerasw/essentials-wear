@@ -28,6 +28,15 @@ object UpdateStore {
     @Volatile
     var autoInstall = false
 
+    @Volatile
+    var expectedSize = 0L
+
+    fun receivedFraction(context: Context): Float {
+        val total = expectedSize
+        if (total <= 0) return 0f
+        return (incomingApk(context).length().toFloat() / total).coerceIn(0f, 1f)
+    }
+
     fun incomingApk(context: Context) = File(updateDir(context), "incoming.apk")
 
     fun readyApk(context: Context) = File(updateDir(context), "ready.apk")

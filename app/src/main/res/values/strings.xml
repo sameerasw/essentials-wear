@@ -59,7 +59,7 @@
     <string name="perm_notifications_title">Post Alerts</string>
     <string name="update_title">Update</string>
     <string name="update_waiting">Start the update from your phone</string>
-    <string name="update_receiving">Receiving from phone…</string>
+    <string name="update_receiving">Receiving…</string>
     <string name="update_ready">Ready to install</string>
     <string name="update_installing">Installing…</string>
     <string name="update_failed">Update failed</string>

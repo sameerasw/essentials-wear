@@ -15,6 +15,8 @@ object UpdateNotification {
     fun show(
         context: Context,
         target: Intent = Intent(context, UpdateActivity::class.java),
+        textRes: Int = R.string.update_ready,
+        fullScreen: Boolean = false,
     ) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
@@ -27,16 +29,16 @@ object UpdateNotification {
                 target,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        val notification =
+        val builder =
             Notification
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.rounded_mobile_24)
                 .setContentTitle(context.getString(R.string.update_title))
-                .setContentText(context.getString(R.string.update_ready))
+                .setContentText(context.getString(textRes))
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
-                .build()
-        manager.notify(NOTIFICATION_ID, notification)
+        if (fullScreen) builder.setFullScreenIntent(pendingIntent, true)
+        manager.notify(NOTIFICATION_ID, builder.build())
     }
 
     fun dismiss(context: Context) {

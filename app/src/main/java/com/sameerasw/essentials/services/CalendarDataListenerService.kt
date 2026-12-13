@@ -17,6 +17,8 @@ import com.google.gson.Gson
 import com.sameerasw.essentials.R
 import com.sameerasw.essentials.tile.MainTileService
 import com.sameerasw.essentials.tile.PhoneBatteryTileService
+import com.sameerasw.essentials.update.UpdateDownloader
+import com.sameerasw.essentials.update.UpdatePrompt
 import com.sameerasw.essentials.utils.HapticUtil
 import com.sameerasw.essentials.utils.SoundUtil
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
@@ -374,6 +376,10 @@ class CalendarDataListenerService : WearableListenerService() {
                 delay(2000)
                 sendStatusUpdateToPhone(this@CalendarDataListenerService)
             }
+        } else if (messageEvent.path == "/open_update") {
+            UpdatePrompt.open(this)
+        } else if (messageEvent.path == "/update_download") {
+            UpdateDownloader.start(this, messageEvent.data)
         } else if (messageEvent.path == "/set_notification_sound") {
             val soundName = String(messageEvent.data ?: byteArrayOf())
             Log.d(TAG, "Received set notification sound message: $soundName")

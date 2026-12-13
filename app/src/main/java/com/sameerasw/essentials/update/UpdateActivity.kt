@@ -105,12 +105,7 @@ private fun UpdateScreen(canInstall: Boolean) {
 
     LaunchedEffect(state, canInstall) {
         if (state == UpdateState.Ready) {
-            if (!canInstall) {
-                UpdateStore.notifyPhone(context, "needs_permission")
-            } else if (UpdateStore.autoInstall) {
-                UpdateStore.autoInstall = false
-                AppInstaller.install(context)
-            }
+            UpdateStore.notifyPhone(context, if (canInstall) "ready" else "needs_permission")
         }
     }
 

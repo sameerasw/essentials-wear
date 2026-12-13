@@ -36,6 +36,9 @@ class CalendarDataListenerService : WearableListenerService() {
             val jsonObj = org.json.JSONObject().apply {
                 put("write_secure_settings_granted", hasPermission)
                 put("version_code", com.sameerasw.essentials.BuildConfig.VERSION_CODE)
+                put("version_name", com.sameerasw.essentials.BuildConfig.VERSION_NAME)
+                put("in_app_update", true)
+                put("can_install", context.packageManager.canRequestPackageInstalls())
             }
             val data = jsonObj.toString().toByteArray(Charsets.UTF_8)
             

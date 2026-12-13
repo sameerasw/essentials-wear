@@ -40,6 +40,7 @@ import com.sameerasw.essentials.R
 import com.sameerasw.essentials.presentation.components.EssentialsChip
 import com.sameerasw.essentials.presentation.components.EssentialsScreen
 import com.sameerasw.essentials.presentation.components.EssentialsTitle
+import com.sameerasw.essentials.update.openAppSettings
 import com.sameerasw.essentials.utils.HapticUtil
 import com.sameerasw.essentials.utils.ThemeUtil
 
@@ -88,6 +89,8 @@ fun SettingsScreen() {
         )
     }
 
+    val hasInstallPermission = remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
+
     val isSyncEnabled = remember { mutableStateOf(prefs.getBoolean("phone_watch_sync_sound_mode_enabled", false)) }
     val isNotificationSoundsEnabled = remember { mutableStateOf(prefs.getBoolean("prefs_notification_sounds_enabled", true)) }
     val isNotificationOverlayEnabled = remember { mutableStateOf(prefs.getBoolean("prefs_notification_overlay_enabled", true)) }
@@ -128,6 +131,7 @@ fun SettingsScreen() {
             hasWriteSecureSettings.value =
                 context.checkCallingOrSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
                         android.content.pm.PackageManager.PERMISSION_GRANTED
+            hasInstallPermission.value = context.packageManager.canRequestPackageInstalls()
             kotlinx.coroutines.delay(1000)
         }
     }
@@ -418,6 +422,25 @@ fun SettingsScreen() {
                     }
                 },
                 icon = painterResource(R.drawable.rounded_distance_24),
+                colors = ChipDefaults.secondaryChipColors(
+                    backgroundColor = if (granted) tonedThemeColor else tonedThemeColor.copy(alpha = 0.5f),
+                    contentColor = if (granted) Color.White else Color.White.copy(alpha = 0.6f),
+                    secondaryContentColor = if (granted) lightAccentColor else Color.White.copy(alpha = 0.4f)
+                ),
+                border = ChipDefaults.chipBorder(
+                    borderStroke = null
+                )
+            )
+        }
+
+        item {
+            val granted = hasInstallPermission.value
+            EssentialsChip(
+                label = stringResource(R.string.perm_install_apps_title),
+                onClick = {
+                    if (!granted) openAppSettings(context)
+                },
+                icon = painterResource(R.drawable.rounded_mobile_24),
                 colors = ChipDefaults.secondaryChipColors(
                     backgroundColor = if (granted) tonedThemeColor else tonedThemeColor.copy(alpha = 0.5f),
                     contentColor = if (granted) Color.White else Color.White.copy(alpha = 0.6f),

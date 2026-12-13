@@ -26,6 +26,9 @@ object UpdateStore {
     var isScreenVisible = false
 
     @Volatile
+    var autoInstall = false
+
+    @Volatile
     var isCancelled = false
 
     val dismissals = MutableStateFlow(0)
@@ -58,6 +61,7 @@ object UpdateStore {
 
     fun cancel(context: Context) {
         isCancelled = true
+        autoInstall = false
         UpdateDownloader.cancel()
         val installer = context.packageManager.packageInstaller
         installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }

@@ -23,6 +23,7 @@ object ReceivedUpdate {
             received.delete()
             return false
         }
+        UpdateStore.autoInstall = true
         UpdateStore.set(context, UpdateState.Ready)
         if (!UpdateStore.isScreenVisible) UpdateNotification.show(context, fullScreen = true)
         return true

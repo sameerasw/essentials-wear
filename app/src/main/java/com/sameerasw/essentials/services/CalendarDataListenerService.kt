@@ -17,6 +17,9 @@ import com.google.gson.Gson
 import com.sameerasw.essentials.R
 import com.sameerasw.essentials.tile.MainTileService
 import com.sameerasw.essentials.tile.PhoneBatteryTileService
+import com.sameerasw.essentials.update.UpdateDownloader
+import com.sameerasw.essentials.update.UpdatePrompt
+import com.sameerasw.essentials.update.UpdateStore
 import com.sameerasw.essentials.utils.HapticUtil
 import com.sameerasw.essentials.utils.SoundUtil
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
@@ -36,6 +39,9 @@ class CalendarDataListenerService : WearableListenerService() {
             val jsonObj = org.json.JSONObject().apply {
                 put("write_secure_settings_granted", hasPermission)
                 put("version_code", com.sameerasw.essentials.BuildConfig.VERSION_CODE)
+                put("version_name", com.sameerasw.essentials.BuildConfig.VERSION_NAME)
+                put("in_app_update", true)
+                put("can_install", context.packageManager.canRequestPackageInstalls())
             }
             val data = jsonObj.toString().toByteArray(Charsets.UTF_8)
             
@@ -371,6 +377,12 @@ class CalendarDataListenerService : WearableListenerService() {
                 delay(2000)
                 sendStatusUpdateToPhone(this@CalendarDataListenerService)
             }
+        } else if (messageEvent.path == "/open_update") {
+            UpdatePrompt.open(this)
+        } else if (messageEvent.path == "/update_cancel") {
+            UpdateStore.cancel(this)
+        } else if (messageEvent.path == "/update_download") {
+            UpdateDownloader.start(this, messageEvent.data)
         } else if (messageEvent.path == "/set_notification_sound") {
             val soundName = String(messageEvent.data ?: byteArrayOf())
             Log.d(TAG, "Received set notification sound message: $soundName")

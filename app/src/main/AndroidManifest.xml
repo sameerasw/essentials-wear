@@ -112,6 +112,14 @@
             android:name=".services.FlashlightToggleReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".services.NextAlarmChangedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".complication.TimeDayComplicationService"
             android:exported="true"

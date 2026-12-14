@@ -127,7 +127,7 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
         val info = calculateGlanceInfo()
         val icon = Icon.createWithResource(this, info.iconRes)
         val monochromaticImage = MonochromaticImage.Builder(icon).build()
-        val contentDescStr = if (info.title.isNullOrBlank()) info.text else "${info.title} ${info.text}"
+        val contentDescStr = if (info.title.isNullOrBlank()) info.text.ifBlank { getString(R.string.no_events) } else "${info.title} ${info.text}"
         val contentDesc = PlainComplicationText.Builder(contentDescStr).build()
 
         val prefs = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE)
@@ -479,18 +479,10 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
         }
 
         // 6. Default Fallback (Date / Schedule)
-        val today = Calendar.getInstance().time
-        val emptyText = getString(R.string.no_events)
-        val longDate = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(today)
-        val dateText = if (longDate.length + emptyText.length + 1 <= MAX_ARC_CHARS) {
-            longDate
-        } else {
-            SimpleDateFormat("MMM d", Locale.getDefault()).format(today)
-        }
         return GlanceInfo(
             type = GlanceType.DEFAULT,
-            title = dateText,
-            text = emptyText,
+            title = null,
+            text = " ",
             iconRes = R.drawable.rounded_calendar_today_24,
             remainingMinutes = null,
             tapAction = getScheduleTapAction()

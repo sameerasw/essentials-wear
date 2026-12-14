@@ -38,7 +38,6 @@ import androidx.wear.watchface.WatchState
 import androidx.wear.watchface.complications.ComplicationSlotBounds
 import androidx.wear.watchface.complications.DefaultComplicationDataSourcePolicy
 import androidx.wear.watchface.complications.data.ComplicationType
-import androidx.wear.watchface.complications.rendering.CanvasComplicationDrawable
 import androidx.wear.watchface.complications.rendering.ComplicationDrawable
 import androidx.wear.watchface.style.CurrentUserStyleRepository
 import com.google.android.gms.wearable.Wearable
@@ -94,10 +93,12 @@ class EssentialsWatchFaceService : WatchFaceService() {
                 ambientStyle.rangedValueSecondaryColor = 0x66FFFFFF.toInt()
                 ambientStyle.highlightColor = Color.WHITE
             }
-            CanvasComplicationDrawable(
+            AccentCanvasComplication(
                 complicationDrawable,
                 watchState,
-                listener
+                listener,
+                ::getClockColor,
+                ::getTrackColor
             )
         }
 

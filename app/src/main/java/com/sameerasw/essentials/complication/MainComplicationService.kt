@@ -73,8 +73,10 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         cal.set(Calendar.MILLISECOND, 999)
         val endOfDay = cal.timeInMillis
 
+        val nowOnly = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean("watchface_events_now_only", false)
+        val latestStart = if (nowOnly) now else endOfDay
         val upcomingEvent = calendarEvents
-            .filter { !it.allDay && it.end > now && it.begin <= endOfDay }
+            .filter { !it.allDay && it.end > now && it.begin <= latestStart }
             .minByOrNull { it.begin }
 
         if (upcomingEvent != null) {

@@ -149,6 +149,7 @@ class CalendarDataListenerService : WearableListenerService() {
                 val watchfaceGlanceEvents = dataMap.getBoolean("watchface_glance_events", true)
                 val watchfaceGlanceAlarm = dataMap.getBoolean("watchface_glance_alarm", true)
                 val watchfaceShowGlow = dataMap.getBoolean("watchface_show_glow", true)
+                val watchfaceEventsNowOnly = dataMap.getBoolean("watchface_events_now_only", false)
 
                 val watchfaceClockFont = dataMap.getString("watchface_clock_font", "FLEX") ?: "FLEX"
                 val watchfaceClockFontSize = dataMap.getInt("watchface_clock_font_size", 100)
@@ -197,7 +198,8 @@ class CalendarDataListenerService : WearableListenerService() {
                     watchfaceClockDualTone,
                     watchfaceClockOutline,
                     watchfaceClockOutlineThickness,
-                    watchfaceClock24h
+                    watchfaceClock24h,
+                    watchfaceEventsNowOnly
                 )
                 Log.d(TAG, "Saved device info: Level=$batteryLevel, Charging=$isCharging, TravelActive=$travelActive, TravelName=$travelName")
 
@@ -224,6 +226,10 @@ class CalendarDataListenerService : WearableListenerService() {
                 )
                 ComplicationDataSourceUpdateRequester
                     .create(this, glanceCompName)
+                    .requestUpdateAll()
+
+                ComplicationDataSourceUpdateRequester
+                    .create(this, ComponentName(this, "com.sameerasw.essentials.complication.MainComplicationService"))
                     .requestUpdateAll()
 
                 // Trigger Phone Battery Tile Update
@@ -278,7 +284,8 @@ class CalendarDataListenerService : WearableListenerService() {
         watchfaceClockDualTone: Boolean = false,
         watchfaceClockOutline: Boolean = false,
         watchfaceClockOutlineThickness: Int = 2,
-        watchfaceClock24h: Boolean = false
+        watchfaceClock24h: Boolean = false,
+        watchfaceEventsNowOnly: Boolean = false
     ) {
         val prefs = getSharedPreferences("schedule_prefs", MODE_PRIVATE)
         prefs.edit()
@@ -316,6 +323,7 @@ class CalendarDataListenerService : WearableListenerService() {
             .putBoolean("watchface_glance_events", watchfaceGlanceEvents)
             .putBoolean("watchface_glance_alarm", watchfaceGlanceAlarm)
             .putBoolean("watchface_show_glow", watchfaceShowGlow)
+            .putBoolean("watchface_events_now_only", watchfaceEventsNowOnly)
             .putString("watchface_clock_font", watchfaceClockFont)
             .putInt("watchface_clock_font_size", watchfaceClockFontSize)
             .putBoolean("watchface_clock_dual_tone", watchfaceClockDualTone)

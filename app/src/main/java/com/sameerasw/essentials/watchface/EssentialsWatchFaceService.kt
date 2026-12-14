@@ -1071,7 +1071,8 @@ class EssentialsCanvasRenderer(
                 val eventList = com.sameerasw.essentials.tile.MainTileService.getSyncedEvents(context)
                 val todayEvents = eventList.filter { !it.allDay && it.end > now && it.begin <= endOfToday }
                 val ongoingEvents = todayEvents.filter { now in it.begin..it.end }.sortedByDescending { it.begin }
-                val upcomingEvents = todayEvents.filter { it.begin > now }.sortedBy { it.begin }
+                val nowOnly = prefs.getBoolean("watchface_events_now_only", false)
+                val upcomingEvents = todayEvents.filter { !nowOnly && it.begin > now }.sortedBy { it.begin }
 
                 val nextUpcoming = upcomingEvents.firstOrNull()
                 val selectedEvent = if (nextUpcoming != null && (nextUpcoming.begin - now) <= 15 * 60 * 1000L) {

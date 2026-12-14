@@ -33,6 +33,11 @@ import java.util.Locale
 
 class GlanceComplicationService : SuspendingComplicationDataSourceService() {
 
+    private companion object {
+        const val MAX_ARC_CHARS = 26
+        const val MIN_TITLE_CHARS = 8
+    }
+
     private enum class GlanceType {
         FLASHLIGHT,
         EVENT,
@@ -145,12 +150,13 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
 
         return when (request.complicationType) {
             ComplicationType.SHORT_TEXT -> {
+                val (title, text) = fitToArc(info.title, info.text)
                 val builder = ShortTextComplicationData.Builder(
-                    text = PlainComplicationText.Builder(info.text).build(),
+                    text = PlainComplicationText.Builder(text).build(),
                     contentDescription = contentDesc
                 )
-                if (info.title != null) {
-                    builder.setTitle(PlainComplicationText.Builder(info.title).build())
+                if (title != null) {
+                    builder.setTitle(PlainComplicationText.Builder(title).build())
                 }
                 builder.setMonochromaticImage(monochromaticImage)
                     .setTapAction(info.tapAction)
@@ -225,6 +231,19 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
         }
     }
 
+    private fun fitToArc(title: String?, text: String): Pair<String?, String> {
+        if (title.isNullOrBlank()) return title to text.ellipsize(MAX_ARC_CHARS)
+        val titleBudget = MAX_ARC_CHARS - text.length - 1
+        return when {
+            title.length <= titleBudget -> title to text
+            titleBudget >= MIN_TITLE_CHARS -> title.ellipsize(titleBudget) to text
+            else -> title.ellipsize(MIN_TITLE_CHARS) to text.ellipsize(MAX_ARC_CHARS - MIN_TITLE_CHARS - 1)
+        }
+    }
+
+    private fun String.ellipsize(max: Int): String =
+        if (length <= max) this else take(max - 1).trimEnd() + "…"
+
     private fun calculateGlanceInfo(): GlanceInfo {
         val now = System.currentTimeMillis()
         val prefs = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE)
@@ -266,7 +285,8 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
                 val eventList = MainTileService.getSyncedEvents(this)
                 val todayEvents = eventList.filter { !it.allDay && it.end > now && it.begin <= endOfToday }
                 val ongoingEvents = todayEvents.filter { now in it.begin..it.end }.sortedByDescending { it.begin }
-                val upcomingEvents = todayEvents.filter { it.begin > now }.sortedBy { it.begin }
+                val nowOnly = prefs.getBoolean("watchface_events_now_only", false)
+                val upcomingEvents = todayEvents.filter { !nowOnly && it.begin > now }.sortedBy { it.begin }
 
                 val nextUpcoming = upcomingEvents.firstOrNull()
                 val selectedEvent = if (nextUpcoming != null && (nextUpcoming.begin - now) <= 15 * 60 * 1000L) {
@@ -460,11 +480,17 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
 
         // 6. Default Fallback (Date / Schedule)
         val today = Calendar.getInstance().time
-        val dateText = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(today)
+        val emptyText = getString(R.string.no_events)
+        val longDate = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(today)
+        val dateText = if (longDate.length + emptyText.length + 1 <= MAX_ARC_CHARS) {
+            longDate
+        } else {
+            SimpleDateFormat("MMM d", Locale.getDefault()).format(today)
+        }
         return GlanceInfo(
             type = GlanceType.DEFAULT,
             title = dateText,
-            text = getString(R.string.no_events),
+            text = emptyText,
             iconRes = R.drawable.rounded_calendar_today_24,
             remainingMinutes = null,
             tapAction = getScheduleTapAction()

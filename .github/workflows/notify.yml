@@ -5,14 +5,17 @@ on:
     types: [published]
   issues:
     types: [opened, closed]
-  pull_request:
-    types: [opened, closed]
+  pull_request_target:
+    types: [opened, closed, reopened]
   workflow_dispatch:
 
 jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Gather and Clean Data
         id: info
         env:
@@ -26,10 +29,18 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_ADDITIONS: ${{ github.event.pull_request.additions }}
+          PR_DELETIONS: ${{ github.event.pull_request.deletions }}
           EVENT_ACTION: ${{ github.event.action }}
+          EVENT_SENDER: ${{ github.event.sender.login }}
         run: |
           echo "final_chat_id=${CHAT_ID:- -1001653455300}" >> $GITHUB_OUTPUT
           echo "final_topic_id=${TOPIC_ID:-71370}" >> $GITHUB_OUTPUT
+
+          esc() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' | tr -d '\r\n'; }
+          ISSUE_TITLE=$(esc "$ISSUE_TITLE")
+          PR_TITLE=$(esc "$PR_TITLE")
+          EVENT_SENDER=$(esc "$EVENT_SENDER")
 
           REPO="$GITHUB_REPOSITORY"
           EVENT="$GITHUB_EVENT_NAME"
@@ -46,12 +57,8 @@ jobs:
               URL="$RELEASE_URL"
             fi
             
-            CLEAN_BODY=$(echo "$RAW_BODY" | \
-              sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' | \
-              sed 's/^\* / - /g' | \
-              sed 's/!\[.*\](.*)//g' | \
-              sed 's/^#* //g' | \
-              head -c 3000)
+            export RAW_BODY
+            CLEAN_BODY=$(python3 .github/scripts/clean_release_notes.py)
 
             {
               echo "full_message<<EOF"
@@ -66,22 +73,25 @@ jobs:
           elif [[ "$EVENT" == "issues" ]]; then
             ACTION="$EVENT_ACTION"
             STATUS=$([[ "$ACTION" == "opened" ]] && echo "🟢 NEW ISSUE" || echo "🔴 CLOSED ISSUE")
-            SAFE_TITLE=$(printf '%s' "$ISSUE_TITLE" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
             {
               echo "full_message<<EOF"
               echo "<b>$STATUS: $REPO</b>"
-              echo "<a href='$ISSUE_URL'>Issue: $SAFE_TITLE</a>"
+              echo "<a href='$ISSUE_URL'>Issue: $ISSUE_TITLE</a> by @$EVENT_SENDER"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
 
-          elif [[ "$EVENT" == "pull_request" ]]; then
+          elif [[ "$EVENT" == "pull_request" || "$EVENT" == "pull_request_target" ]]; then
             ACTION="$EVENT_ACTION"
             [[ "$ACTION" == "closed" && "$PR_MERGED" == "true" ]] && STATUS="💜 MERGED PR" || STATUS="🔵 PR $ACTION"
-            SAFE_TITLE=$(printf '%s' "$PR_TITLE" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+            
+            ADDITIONS=$(printf "%'d" "${PR_ADDITIONS:-0}" 2>/dev/null || echo "${PR_ADDITIONS:-0}")
+            DELETIONS=$(printf "%'d" "${PR_DELETIONS:-0}" 2>/dev/null || echo "${PR_DELETIONS:-0}")
+
             {
               echo "full_message<<EOF"
               echo "<b>$STATUS: $REPO</b>"
-              echo "<a href='$PR_URL'>PR: $SAFE_TITLE</a>"
+              echo "<a href='$PR_URL'>PR: $PR_TITLE</a> by @$EVENT_SENDER"
+              echo "<code>(+$ADDITIONS -$DELETIONS)</code>"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           fi

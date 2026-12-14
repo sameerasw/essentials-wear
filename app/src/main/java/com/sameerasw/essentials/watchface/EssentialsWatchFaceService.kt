@@ -843,17 +843,19 @@ class EssentialsCanvasRenderer(
             val dateText = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(calendar.time)
             datePaint.color = Color.WHITE
             datePaint.textSize = height * 0.070f
-            val dateRadius = height * 0.37f
-            val datePathRect = RectF(
-                centerX - dateRadius,
-                centerY - dateRadius,
-                centerX + dateRadius,
-                centerY + dateRadius
-            )
-            val datePath = Path().apply {
-                addArc(datePathRect, 140f, -100f)
+            if (topInfo != null) {
+                val dateRadius = height * 0.37f
+                val datePathRect = RectF(
+                    centerX - dateRadius,
+                    centerY - dateRadius,
+                    centerX + dateRadius,
+                    centerY + dateRadius
+                )
+                val datePath = Path().apply {
+                    addArc(datePathRect, 140f, -100f)
+                }
+                canvas.drawTextOnPath(dateText, datePath, 0f, 0f, datePaint)
             }
-            canvas.drawTextOnPath(dateText, datePath, 0f, 0f, datePaint)
 
             // Side Complications
             if (showComplications) {
@@ -971,19 +973,21 @@ class EssentialsCanvasRenderer(
             }
 
             // Draw Top Curved Text: Next upcoming meeting for today, travel ETA, battery alert, or next alarm
-            if (topInfo != null) {
+            val topRadius = height * 0.43f
+            val topPathRect = RectF(
+                centerX - topRadius,
+                centerY - topRadius,
+                centerX + topRadius,
+                centerY + topRadius
+            )
+            val topPath = Path().apply {
+                addArc(topPathRect, 210f, 120f)
+            }
+            if (topInfo == null) {
+                canvas.drawTextOnPath(dateText, topPath, 0f, 0f, datePaint)
+            } else {
                 val accentColor = getClockColor()
                 topEventPaint.textSize = height * 0.065f
-                val topRadius = height * 0.43f
-                val topPathRect = RectF(
-                    centerX - topRadius,
-                    centerY - topRadius,
-                    centerX + topRadius,
-                    centerY + topRadius
-                )
-                val topPath = Path().apply {
-                    addArc(topPathRect, 210f, 120f)
-                }
                 canvas.drawTextOnPath(topInfo.text, topPath, 0f, 0f, topEventPaint)
 
                 val topIcon = topInfo.iconDrawable ?: calendarIconDrawable

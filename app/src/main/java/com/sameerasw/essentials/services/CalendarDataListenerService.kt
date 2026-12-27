@@ -140,6 +140,7 @@ class CalendarDataListenerService : WearableListenerService() {
                 val watchfaceGlanceEvents = dataMap.getBoolean("watchface_glance_events", true)
                 val watchfaceGlanceAlarm = dataMap.getBoolean("watchface_glance_alarm", true)
                 val watchfaceShowGlow = dataMap.getBoolean("watchface_show_glow", true)
+                val watchfaceGlowStyle = dataMap.getString(EdgeGlow.PREF_STYLE, EdgeGlow.STYLE_IMAGE)
                 val watchfaceGlowDynamicColor = dataMap.getBoolean(EdgeGlow.PREF_DYNAMIC_COLOR, true)
                 val watchfaceGlowShape = dataMap.getString(EdgeGlow.PREF_SHAPE, EdgeGlow.SHAPE_CIRCLE)
                 val watchfaceEventsNowOnly = dataMap.getBoolean("watchface_events_now_only", false)
@@ -194,7 +195,8 @@ class CalendarDataListenerService : WearableListenerService() {
                     watchfaceClock24h,
                     watchfaceEventsNowOnly,
                     watchfaceGlowShape,
-                    watchfaceGlowDynamicColor
+                    watchfaceGlowDynamicColor,
+                    watchfaceGlowStyle
                 )
                 Log.d(TAG, "Saved device info: Level=$batteryLevel, Charging=$isCharging, TravelActive=$travelActive, TravelName=$travelName")
 
@@ -279,7 +281,8 @@ class CalendarDataListenerService : WearableListenerService() {
         watchfaceClock24h: Boolean = false,
         watchfaceEventsNowOnly: Boolean = false,
         watchfaceGlowShape: String = EdgeGlow.SHAPE_CIRCLE,
-        watchfaceGlowDynamicColor: Boolean = true
+        watchfaceGlowDynamicColor: Boolean = true,
+        watchfaceGlowStyle: String = EdgeGlow.STYLE_IMAGE
     ) {
         val prefs = getSharedPreferences("schedule_prefs", MODE_PRIVATE)
         prefs.edit()
@@ -319,6 +322,7 @@ class CalendarDataListenerService : WearableListenerService() {
             .putBoolean("watchface_show_glow", watchfaceShowGlow)
             .putString(EdgeGlow.PREF_SHAPE, watchfaceGlowShape)
             .putBoolean(EdgeGlow.PREF_DYNAMIC_COLOR, watchfaceGlowDynamicColor)
+            .putString(EdgeGlow.PREF_STYLE, watchfaceGlowStyle)
             .putBoolean("watchface_events_now_only", watchfaceEventsNowOnly)
             .putString("watchface_clock_font", watchfaceClockFont)
             .putInt("watchface_clock_font_size", watchfaceClockFontSize)

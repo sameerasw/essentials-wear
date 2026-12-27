@@ -40,6 +40,7 @@
         <service
             android:name=".complication.MainComplicationService"
             android:exported="true"
+            android:icon="@drawable/rounded_schedule_24"
             android:label="@string/complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -58,6 +59,7 @@
         <service
             android:name=".complication.BatteryComplicationService"
             android:exported="true"
+            android:icon="@drawable/rounded_battery_android_frame_5_24"
             android:label="@string/dual_battery_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -76,6 +78,7 @@
         <service
             android:name=".complication.PhoneBatteryComplicationService"
             android:exported="true"
+            android:icon="@drawable/rounded_mobile_24"
             android:label="@string/phone_battery_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -94,6 +97,7 @@
         <service
             android:name=".complication.WatchBatteryComplicationService"
             android:exported="true"
+            android:icon="@drawable/rounded_watch_24"
             android:label="@string/watch_battery_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -112,6 +116,7 @@
         <service
             android:name=".complication.GlanceComplicationService"
             android:exported="true"
+            android:icon="@drawable/rounded_visibility_24"
             android:label="@string/glance_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -130,6 +135,7 @@
         <service
             android:name=".complication.WatchfaceGlowComplicationService"
             android:exported="true"
+            android:icon="@drawable/rounded_blur_circular_24"
             android:label="@string/watchface_glow_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -148,6 +154,7 @@
         <service
             android:name=".complication.DateComplicationService"
             android:exported="true"
+            android:icon="@drawable/rounded_calendar_today_24"
             android:label="@string/date_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -178,6 +185,7 @@
         <service
             android:name=".complication.TimeDayComplicationService"
             android:exported="true"
+            android:icon="@drawable/rounded_wb_twilight_24"
             android:label="@string/time_day_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -195,6 +203,7 @@
         <service
             android:name="com.sameerasw.essentials.tile.MainTileService"
             android:exported="true"
+            android:icon="@drawable/rounded_calendar_today_24"
             android:label="@string/tile_label"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
@@ -206,12 +215,13 @@
 
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/tile_preview" />
+                android:resource="@drawable/tile_preview_schedule" />
         </service>
 
         <service
             android:name="com.sameerasw.essentials.tile.PhoneBatteryTileService"
             android:exported="true"
+            android:icon="@drawable/rounded_mobile_24"
             android:label="@string/phone_battery"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
@@ -223,7 +233,7 @@
 
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/tile_preview" />
+                android:resource="@drawable/tile_preview_phone_battery" />
         </service>
         
         <service

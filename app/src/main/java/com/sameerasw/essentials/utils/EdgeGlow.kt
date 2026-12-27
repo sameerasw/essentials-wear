@@ -10,6 +10,7 @@ import kotlin.random.Random
 
 object EdgeGlow {
     const val PREF_SHAPE = "watchface_glow_shape"
+    const val PREF_DYNAMIC_COLOR = "watchface_glow_dynamic_color"
     const val SHAPE_CIRCLE = "CIRCLE"
     private const val SHAPE_SQUIRCLE = "SQUIRCLE"
     private const val SIZE = 225
@@ -19,8 +20,9 @@ object EdgeGlow {
         context.getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getString(PREF_SHAPE, null) ?: SHAPE_CIRCLE
 
     fun color(context: Context, eventColor: Int?): Int {
+        val isDynamic = context.getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean(PREF_DYNAMIC_COLOR, true)
         val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(eventColor ?: ThemeUtil.getThemeColor(context) ?: DEFAULT_COLOR, hsl)
+        ColorUtils.colorToHSL(eventColor?.takeIf { isDynamic } ?: ThemeUtil.getThemeColor(context) ?: DEFAULT_COLOR, hsl)
         hsl[2] = hsl[2].coerceIn(0.5f, 0.7f)
         return ColorUtils.HSLToColor(hsl)
     }

@@ -23,6 +23,7 @@ import androidx.wear.watchface.complications.data.SmallImageType
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import com.sameerasw.essentials.R
+import com.sameerasw.essentials.services.EventIcons
 import com.sameerasw.essentials.presentation.MainActivity
 import com.sameerasw.essentials.services.FlashlightToggleReceiver
 import com.sameerasw.essentials.tile.MainTileService
@@ -52,6 +53,7 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
         val title: String?,
         val text: String,
         val iconRes: Int,
+        val icon: Icon? = null,
         val remainingMinutes: Long? = null,
         val glowMaxMinutes: Long = 120L,
         val glowPeakMinutes: Long = 15L,
@@ -125,7 +127,7 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         val info = calculateGlanceInfo()
-        val icon = Icon.createWithResource(this, info.iconRes)
+        val icon = info.icon ?: Icon.createWithResource(this, info.iconRes)
         val monochromaticImage = MonochromaticImage.Builder(icon).build()
         val contentDescStr = if (info.title.isNullOrBlank()) info.text.ifBlank { getString(R.string.no_events) } else "${info.title} ${info.text}"
         val contentDesc = PlainComplicationText.Builder(contentDescStr).build()
@@ -329,6 +331,7 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
                         title = cleanTitle,
                         text = timeStr,
                         iconRes = R.drawable.rounded_calendar_today_24,
+                        icon = EventIcons.icon(this, selectedEvent.icon),
                         remainingMinutes = remainingMinsForGlow,
                         glowMaxMinutes = glowMax,
                         glowPeakMinutes = glowPeak,

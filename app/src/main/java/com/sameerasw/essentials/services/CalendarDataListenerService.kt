@@ -65,6 +65,7 @@ class CalendarDataListenerService : WearableListenerService() {
                 val dataMap = DataMapItem.fromDataItem(event.dataItem).dataMap
                 val eventList = dataMap.getDataMapArrayList("events")
                 if (eventList != null) {
+                    EventIcons.save(this, dataMap)
                     val primaryColor = dataMap.getInt("theme_primary_color", -1)
                     val secondaryColor = dataMap.getInt("theme_secondary_color", -1)
                     val tertiaryColor = dataMap.getInt("theme_tertiary_color", -1)
@@ -376,7 +377,9 @@ class CalendarDataListenerService : WearableListenerService() {
                 "begin" to bundle.getLong("begin"),
                 "end" to bundle.getLong("end"),
                 "allDay" to bundle.getBoolean("allDay"),
-                "location" to bundle.getString("location")
+                "location" to bundle.getString("location"),
+                "icon" to bundle.getString("icon"),
+                "color" to if (bundle.containsKey("color")) bundle.getInt("color") else null
             )
         })
         val editor = prefs.edit()
@@ -636,6 +639,8 @@ class CalendarDataListenerService : WearableListenerService() {
         val begin: Long,
         val end: Long,
         val allDay: Boolean,
-        val location: String?
+        val location: String?,
+        val icon: String? = null,
+        val color: Int? = null
     )
 }

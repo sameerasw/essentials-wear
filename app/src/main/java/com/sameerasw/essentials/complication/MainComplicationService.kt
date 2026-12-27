@@ -19,6 +19,7 @@ import androidx.wear.watchface.complications.data.SmallImageType
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import com.sameerasw.essentials.R
+import com.sameerasw.essentials.services.EventIcons
 import com.sameerasw.essentials.presentation.MainActivity
 import com.sameerasw.essentials.tile.MainTileService
 import java.text.SimpleDateFormat
@@ -82,7 +83,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         if (upcomingEvent != null) {
             val title = upcomingEvent.title ?: getString(R.string.feature_schedule)
             val remainingFormatted = formatRemainingTime(upcomingEvent.begin - now)
-            val icon = Icon.createWithResource(this, R.drawable.rounded_calendar_today_24)
+            val icon = EventIcons.icon(this, upcomingEvent.icon)
             val monochromaticImage = MonochromaticImage.Builder(icon).build()
             val contentDesc = PlainComplicationText.Builder("$title in $remainingFormatted").build()
             val tapAction = getCalendarTapAction()

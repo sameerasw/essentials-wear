@@ -23,10 +23,12 @@ import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.tiles.SuspendingTileService
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.sameerasw.essentials.services.EventIcons
 import com.sameerasw.essentials.services.HiddenEvents
 import com.sameerasw.essentials.R
 
-private const val RESOURCES_VERSION = "0"
+private const val DEFAULT_ICON = "calendar"
+private const val ICON_PX = 96
 
 /**
  * Skeleton for a tile with no images.
@@ -36,7 +38,7 @@ class MainTileService : SuspendingTileService() {
 
     override suspend fun resourcesRequest(
         requestParams: RequestBuilders.ResourcesRequest
-    ) = resources(requestParams)
+    ) = resources(requestParams, this)
 
     override suspend fun tileRequest(
         requestParams: RequestBuilders.TileRequest
@@ -79,12 +81,46 @@ class MainTileService : SuspendingTileService() {
 }
 
 private fun resources(
-    requestParams: RequestBuilders.ResourcesRequest
+    requestParams: RequestBuilders.ResourcesRequest,
+    context: Context,
 ): ResourceBuilders.Resources {
-    return ResourceBuilders.Resources.Builder()
-        .setVersion(RESOURCES_VERSION)
-        .build()
+    val builder = ResourceBuilders.Resources.Builder()
+        .setVersion(requestParams.version)
+        .addIdToImageMapping(
+            DEFAULT_ICON,
+            ResourceBuilders.ImageResource.Builder()
+                .setAndroidResourceByResId(
+                    ResourceBuilders.AndroidImageResourceByResId.Builder()
+                        .setResourceId(R.drawable.rounded_calendar_today_24)
+                        .build()
+                )
+                .build()
+        )
+    requestParams.version.split(",").forEach { name ->
+        val file = EventIcons.file(context, name) ?: return@forEach
+        builder.addIdToImageMapping(
+            name,
+            ResourceBuilders.ImageResource.Builder()
+                .setInlineResource(
+                    ResourceBuilders.InlineImageResource.Builder()
+                        .setData(file.readBytes())
+                        .setWidthPx(ICON_PX)
+                        .setHeightPx(ICON_PX)
+                        .setFormat(ResourceBuilders.IMAGE_FORMAT_UNDEFINED)
+                        .build()
+                )
+                .build()
+        )
+    }
+    return builder.build()
 }
+
+private fun tileEvents(context: Context) = MainTileService.getSyncedEvents(context).filter { !it.allDay }.take(2)
+
+private fun iconId(context: Context, name: String?): String = name?.takeIf { EventIcons.file(context, it) != null } ?: DEFAULT_ICON
+
+private fun resourcesVersion(context: Context): String =
+    tileEvents(context).map { iconId(context, it.icon) }.distinct().sorted().joinToString(",").ifEmpty { DEFAULT_ICON }
 
 private fun tile(
     requestParams: RequestBuilders.TileRequest,
@@ -103,7 +139,7 @@ private fun tile(
         .build()
 
     return TileBuilders.Tile.Builder()
-        .setResourcesVersion(RESOURCES_VERSION)
+        .setResourcesVersion(resourcesVersion(context))
         .setTileTimeline(singleTileTimeline)
         .build()
 }
@@ -112,7 +148,7 @@ private fun tileLayout(
     requestParams: RequestBuilders.TileRequest,
     context: Context,
 ): LayoutElementBuilders.LayoutElement {
-    val events = MainTileService.getSyncedEvents(context).filter { !it.allDay }
+    val events = tileEvents(context)
     val themeColor = com.sameerasw.essentials.utils.ThemeUtil.getThemeColor(context)
     val lightAccent =
         themeColor?.let { com.sameerasw.essentials.utils.ThemeUtil.getLightAccentColor(it) }
@@ -147,24 +183,43 @@ private fun tileLayout(
                 .build()
         )
     } else {
-        events.take(2).forEachIndexed { index, event ->
+        events.forEachIndexed { index, event ->
             // Two big cards
             columnBuilder.addContent(
-                LayoutElementBuilders.Column.Builder()
+                LayoutElementBuilders.Row.Builder()
                     .setWidth(DimensionBuilders.expand())
+                    .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
                     .addContent(
-                        Text.Builder(context, event.title ?: "No Title")
-                            .setColor(argb(lightAccent ?: Colors.DEFAULT.primary))
-                            .setTypography(Typography.TYPOGRAPHY_BODY1)
+                        LayoutElementBuilders.Column.Builder()
+                            .setWidth(DimensionBuilders.expand())
+                            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+                            .addContent(
+                                Text.Builder(context, event.title ?: "No Title")
+                                    .setColor(argb(lightAccent ?: Colors.DEFAULT.primary))
+                                    .setTypography(Typography.TYPOGRAPHY_BODY1)
+                                    .build()
+                            )
+                            .addContent(
+                                Text.Builder(
+                                    context,
+                                    com.sameerasw.essentials.utils.ThemeUtil.getTimeCountdown(event.begin)
+                                )
+                                    .setColor(argb(0xFFFFFFFF.toInt()))
+                                    .setTypography(Typography.TYPOGRAPHY_CAPTION1)
+                                    .build()
+                            )
                             .build()
                     )
                     .addContent(
-                        Text.Builder(
-                            context,
-                            com.sameerasw.essentials.utils.ThemeUtil.getTimeCountdown(event.begin)
-                        )
-                            .setColor(argb(0xFFFFFFFF.toInt()))
-                            .setTypography(Typography.TYPOGRAPHY_CAPTION1)
+                        LayoutElementBuilders.Image.Builder()
+                            .setResourceId(iconId(context, event.icon))
+                            .setWidth(DimensionBuilders.dp(20f))
+                            .setHeight(DimensionBuilders.dp(20f))
+                            .setColorFilter(
+                                LayoutElementBuilders.ColorFilter.Builder()
+                                    .setTint(argb(event.color ?: lightAccent ?: Colors.DEFAULT.primary))
+                                    .build()
+                            )
                             .build()
                     )
                     .setModifiers(
@@ -188,7 +243,6 @@ private fun tileLayout(
                             )
                             .build()
                     )
-                    .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                     .build()
             )
 
@@ -250,6 +304,6 @@ private fun tileLayout(
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Preview(device = WearDevices.LARGE_ROUND)
-fun tilePreview(context: Context) = TilePreviewData(::resources) {
+fun tilePreview(context: Context) = TilePreviewData({ resources(it, context) }) {
     tile(it, context)
 }

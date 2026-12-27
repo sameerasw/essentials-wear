@@ -1,6 +1,7 @@
 package com.sameerasw.essentials.watchface
 
 import com.sameerasw.essentials.services.CalendarDataListenerService
+import com.sameerasw.essentials.services.EventIcons
 import com.sameerasw.essentials.services.HiddenEvents
 import android.app.WallpaperManager
 import android.content.Context
@@ -17,6 +18,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -204,7 +206,8 @@ private data class TopScheduleInfo(
     val iconDrawable: Drawable?,
     val remainingMinutes: Long? = null,
     val glowMaxMinutes: Long = 120L,
-    val glowPeakMinutes: Long = 15L
+    val glowPeakMinutes: Long = 15L,
+    val iconColor: Int? = null
 )
 
 class EssentialsCanvasRenderer(
@@ -1017,7 +1020,7 @@ class EssentialsCanvasRenderer(
                 val topIcon = topInfo.iconDrawable ?: calendarIconDrawable
                 val topIconSize = (height * 0.065f).toInt()
                 val topIconY = centerY - (height * 0.35f)
-                drawTintedDrawable(canvas, topIcon, centerX, topIconY, topIconSize, accentColor)
+                drawTintedDrawable(canvas, topIcon, centerX, topIconY, topIconSize, topInfo.iconColor ?: accentColor)
             }
         }
 
@@ -1142,7 +1145,8 @@ class EssentialsCanvasRenderer(
                     earlyUpcomingMeeting = TopScheduleInfo(
                         GlanceType.EVENT,
                         "$cleanTitle $timeStr",
-                        calendarIconDrawable,
+                        eventIconDrawable(selectedEvent.icon),
+                        iconColor = selectedEvent.color,
                         remainingMinutes = remainingMinsForGlow,
                         glowMaxMinutes = glowMax,
                         glowPeakMinutes = glowPeak
@@ -1273,6 +1277,15 @@ class EssentialsCanvasRenderer(
         }
 
         return null
+    }
+
+    private var eventIcon: Pair<String, Drawable>? = null
+
+    private fun eventIconDrawable(name: String?): Drawable? {
+        if (name == null) return calendarIconDrawable
+        eventIcon?.takeIf { it.first == name }?.let { return it.second }
+        val bitmap = EventIcons.bitmap(context, name) ?: return calendarIconDrawable
+        return BitmapDrawable(context.resources, bitmap).also { eventIcon = name to it }
     }
 
     private fun drawTintedDrawable(

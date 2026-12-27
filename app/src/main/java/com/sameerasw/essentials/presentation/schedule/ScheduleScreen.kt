@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,24 +18,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.wear.activity.ConfirmationActivity
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.dialog.Dialog
-import androidx.wear.activity.ConfirmationActivity
 import com.google.android.gms.wearable.Wearable
 import com.sameerasw.essentials.R
 import com.sameerasw.essentials.presentation.components.EssentialsChip
 import com.sameerasw.essentials.presentation.components.EssentialsScreen
 import com.sameerasw.essentials.presentation.components.EssentialsTitle
 import com.sameerasw.essentials.services.CalendarDataListenerService.CalendarEvent
+import com.sameerasw.essentials.services.EventIcons
 import com.sameerasw.essentials.services.HiddenEvents
 import com.sameerasw.essentials.tile.MainTileService
 import com.sameerasw.essentials.utils.ThemeUtil
@@ -126,6 +130,12 @@ fun ScheduleScreen() {
                             showOptions = true
                         },
                         modifier = if (isHidden) Modifier.dashedOutline(tonedThemeColor) else Modifier,
+                        trailing = {
+                            EventIcon(
+                                name = event.icon,
+                                tint = (event.color?.let { Color(it) } ?: lightAccentColor).copy(alpha = if (isHidden) 0.5f else 1f)
+                            )
+                        },
                         secondaryLabel = if (event.allDay) "All day" else ThemeUtil.getTimeCountdown(
                             event.begin
                         ),
@@ -209,6 +219,18 @@ fun ScheduleScreen() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EventIcon(name: String?, tint: Color) {
+    val context = LocalContext.current
+    val bitmap = remember(name) { EventIcons.bitmap(context, name)?.asImageBitmap() }
+    val modifier = Modifier.size(ChipDefaults.IconSize)
+    if (bitmap != null) {
+        Icon(bitmap = bitmap, contentDescription = null, modifier = modifier, tint = tint)
+    } else {
+        Icon(painter = painterResource(R.drawable.rounded_calendar_today_24), contentDescription = null, modifier = modifier, tint = tint)
     }
 }
 

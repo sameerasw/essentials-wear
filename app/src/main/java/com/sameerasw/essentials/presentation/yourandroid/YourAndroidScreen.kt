@@ -3,7 +3,13 @@ package com.sameerasw.essentials.presentation.yourandroid
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import com.sameerasw.essentials.services.CalendarDataListenerService
+import com.sameerasw.essentials.services.CustomControl
+import com.sameerasw.essentials.services.CustomControls
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.basicMarquee
@@ -80,6 +86,8 @@ fun YourAndroidScreen() {
     val defaultLayout = "LOCK,SOUND,FLASHLIGHT,FLASHLIGHT_PULSE,AOD,TAP_TO_WAKE"
     val watchControlsLayoutState = remember { mutableStateOf(prefs.getString("phone_watch_controls_layout", defaultLayout) ?: defaultLayout) }
 
+    var customControls by remember { mutableStateOf(CustomControls.load(context)) }
+
     // Local brightness for smooth crown adjustment
     var localFlashlightLevel by remember { mutableStateOf(flashlightLevelState.value.toFloat()) }
     var lastUserAdjustmentTime by remember { mutableStateOf(0L) }
@@ -121,6 +129,7 @@ fun YourAndroidScreen() {
                     "phone_flashlight_pulse_enabled" -> flashlightPulseEnabledState.value = p.getBoolean(key, false)
                     "phone_aod_state" -> aodStateState.value = p.getInt(key, 0)
                     "phone_tap_to_wake_enabled" -> tapToWakeEnabledState.value = p.getBoolean(key, true)
+                    CustomControls.PREF_KEY -> customControls = CustomControls.load(context)
                     "phone_watch_controls_layout" -> watchControlsLayoutState.value = p.getString(key, defaultLayout) ?: defaultLayout
                 }
             }
@@ -171,8 +180,10 @@ fun YourAndroidScreen() {
         if (windowInfo.isWindowFocused) focusRequester.requestFocus()
     }
 
-    val activeKeys = remember(watchControlsLayoutState.value) {
-        watchControlsLayoutState.value.split(",").filter { it.isNotBlank() }
+    val activeKeys = remember(watchControlsLayoutState.value, customControls) {
+        watchControlsLayoutState.value.split(",").filter {
+            it.isNotBlank() && (!it.startsWith(CustomControls.KEY_PREFIX) || it in customControls)
+        }
     }
     val rows = remember(activeKeys) {
         val result = mutableListOf<List<String>>()
@@ -188,7 +199,6 @@ fun YourAndroidScreen() {
 
     EssentialsScreen(
         state = listState,
-        userScrollEnabled = !flashlightOnState.value,
         rotaryScrollableBehavior = null,
         modifier = Modifier
             .onPreRotaryScrollEvent {
@@ -228,6 +238,17 @@ fun YourAndroidScreen() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     for (key in rowItems) {
+                        customControls[key]?.let { control ->
+                            CustomControlButton(
+                                control = control,
+                                accentColor = lightAccentColor,
+                                enabled = isDeviceFound,
+                                onClick = {
+                                    HapticUtil.performUIHaptic(view)
+                                    sendMessage(CustomControls.RUN_PATH, control.id.toByteArray())
+                                }
+                            )
+                        }
                         when (key) {
                             "LOCK" -> {
                                 // Lock Bubble
@@ -474,6 +495,46 @@ fun YourAndroidScreen() {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CustomControlButton(
+    control: CustomControl,
+    accentColor: Color,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val icon = remember(control.iconPath) { BitmapFactory.decodeFile(control.iconPath)?.asImageBitmap() }
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .size(52.dp)
+            .border(BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)), CircleShape),
+        colors = ButtonDefaults.buttonColors(
+            backgroundColor = Color.Transparent,
+            contentColor = Color.White
+        ),
+        shape = CircleShape,
+        enabled = enabled
+    ) {
+        when {
+            icon == null -> Icon(
+                painter = painterResource(id = R.drawable.rounded_touch_app_24),
+                contentDescription = control.label,
+                modifier = Modifier.size(24.dp)
+            )
+            control.tinted -> Icon(
+                bitmap = icon,
+                contentDescription = control.label,
+                modifier = Modifier.size(24.dp)
+            )
+            else -> Image(
+                bitmap = icon,
+                contentDescription = control.label,
+                modifier = Modifier.size(32.dp).clip(CircleShape)
+            )
         }
     }
 }

@@ -242,6 +242,13 @@ class CalendarDataListenerService : WearableListenerService() {
                 sendBroadcast(Intent("com.sameerasw.essentials.WATCHFACE_PREFS_CHANGED").apply {
                     setPackage(packageName)
                 })
+                CustomControls.fetchMissing(this, watchControlsLayout)
+            } else if (event.dataItem.uri.path == CustomControls.DATA_PATH) {
+                if (event.type == DataEvent.TYPE_DELETED) {
+                    CustomControls.clear(this)
+                } else {
+                    CustomControls.save(this, DataMapItem.fromDataItem(event.dataItem).dataMap)
+                }
             }
         }
     }

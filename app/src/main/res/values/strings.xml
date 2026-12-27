@@ -21,6 +21,7 @@
     <string name="watch_battery_complication_label">Watch Battery</string>
     <string name="phone_battery_phone_icon_title">Use phone icon</string>
     <string name="glance_complication_label">At a Glance</string>
+    <string name="watchface_glow_complication_label">Watchface glow</string>
     <string name="dual_battery_complication_label">Dual Battery Status</string>
     <string name="time_day_complication_label">Time &amp; Day</string>
     <string name="battery_level">%1$d%%</string>

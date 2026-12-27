@@ -14,6 +14,7 @@ import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.WearableListenerService
 import com.google.gson.Gson
+import com.sameerasw.essentials.utils.EdgeGlow
 import com.sameerasw.essentials.R
 import com.sameerasw.essentials.tile.MainTileService
 import com.sameerasw.essentials.tile.PhoneBatteryTileService
@@ -88,21 +89,7 @@ class CalendarDataListenerService : WearableListenerService() {
                     }
 
                     // Trigger Complication Update
-                    val componentName = ComponentName(
-                        this,
-                        "com.sameerasw.essentials.complication.MainComplicationService"
-                    )
-                    ComplicationDataSourceUpdateRequester
-                        .create(this, componentName)
-                        .requestUpdateAll()
-
-                    val glanceCompName = ComponentName(
-                        this,
-                        "com.sameerasw.essentials.complication.GlanceComplicationService"
-                    )
-                    ComplicationDataSourceUpdateRequester
-                        .create(this, glanceCompName)
-                        .requestUpdateAll()
+                    GlanceUpdater.update(this)
 
                     // Trigger Watch Face Redraw
                     sendBroadcast(Intent("com.sameerasw.essentials.WATCHFACE_PREFS_CHANGED").apply {
@@ -153,6 +140,7 @@ class CalendarDataListenerService : WearableListenerService() {
                 val watchfaceGlanceEvents = dataMap.getBoolean("watchface_glance_events", true)
                 val watchfaceGlanceAlarm = dataMap.getBoolean("watchface_glance_alarm", true)
                 val watchfaceShowGlow = dataMap.getBoolean("watchface_show_glow", true)
+                val watchfaceGlowShape = dataMap.getString(EdgeGlow.PREF_SHAPE, EdgeGlow.SHAPE_CIRCLE)
                 val watchfaceEventsNowOnly = dataMap.getBoolean("watchface_events_now_only", false)
 
                 val watchfaceClockFont = dataMap.getString("watchface_clock_font", "FLEX") ?: "FLEX"
@@ -203,7 +191,8 @@ class CalendarDataListenerService : WearableListenerService() {
                     watchfaceClockOutline,
                     watchfaceClockOutlineThickness,
                     watchfaceClock24h,
-                    watchfaceEventsNowOnly
+                    watchfaceEventsNowOnly,
+                    watchfaceGlowShape
                 )
                 Log.d(TAG, "Saved device info: Level=$batteryLevel, Charging=$isCharging, TravelActive=$travelActive, TravelName=$travelName")
 
@@ -224,17 +213,7 @@ class CalendarDataListenerService : WearableListenerService() {
                     .create(this, phoneBatteryCompName)
                     .requestUpdateAll()
 
-                val glanceCompName = ComponentName(
-                    this,
-                    "com.sameerasw.essentials.complication.GlanceComplicationService"
-                )
-                ComplicationDataSourceUpdateRequester
-                    .create(this, glanceCompName)
-                    .requestUpdateAll()
-
-                ComplicationDataSourceUpdateRequester
-                    .create(this, ComponentName(this, "com.sameerasw.essentials.complication.MainComplicationService"))
-                    .requestUpdateAll()
+                GlanceUpdater.update(this)
 
                 // Trigger Phone Battery Tile Update
                 TileService.getUpdater(this)
@@ -296,7 +275,8 @@ class CalendarDataListenerService : WearableListenerService() {
         watchfaceClockOutline: Boolean = false,
         watchfaceClockOutlineThickness: Int = 2,
         watchfaceClock24h: Boolean = false,
-        watchfaceEventsNowOnly: Boolean = false
+        watchfaceEventsNowOnly: Boolean = false,
+        watchfaceGlowShape: String = EdgeGlow.SHAPE_CIRCLE
     ) {
         val prefs = getSharedPreferences("schedule_prefs", MODE_PRIVATE)
         prefs.edit()
@@ -334,6 +314,7 @@ class CalendarDataListenerService : WearableListenerService() {
             .putBoolean("watchface_glance_events", watchfaceGlanceEvents)
             .putBoolean("watchface_glance_alarm", watchfaceGlanceAlarm)
             .putBoolean("watchface_show_glow", watchfaceShowGlow)
+            .putString(EdgeGlow.PREF_SHAPE, watchfaceGlowShape)
             .putBoolean("watchface_events_now_only", watchfaceEventsNowOnly)
             .putString("watchface_clock_font", watchfaceClockFont)
             .putInt("watchface_clock_font_size", watchfaceClockFontSize)

@@ -1,12 +1,8 @@
 package com.sameerasw.essentials.services
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.wear.tiles.TileService
-import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
-import com.sameerasw.essentials.complication.GlanceComplicationService
-import com.sameerasw.essentials.complication.MainComplicationService
 import com.sameerasw.essentials.services.CalendarDataListenerService.CalendarEvent
 import com.sameerasw.essentials.tile.MainTileService
 
@@ -25,9 +21,7 @@ object HiddenEvents {
         if (hidden) kept += keyOf(event) else kept -= keyOf(event)
         prefs(context).edit().putStringSet(PREF_KEY, kept).apply()
 
-        listOf(MainComplicationService::class.java, GlanceComplicationService::class.java).forEach {
-            ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, it)).requestUpdateAll()
-        }
+        GlanceUpdater.update(context)
         TileService.getUpdater(context).requestUpdate(MainTileService::class.java)
         context.sendBroadcast(Intent("com.sameerasw.essentials.WATCHFACE_PREFS_CHANGED").setPackage(context.packageName))
     }

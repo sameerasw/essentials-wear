@@ -1,0 +1,64 @@
+package com.sameerasw.essentials.utils
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.core.graphics.ColorUtils
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.random.Random
+
+object EdgeGlow {
+    const val PREF_SHAPE = "watchface_glow_shape"
+    const val SHAPE_CIRCLE = "CIRCLE"
+    private const val SHAPE_SQUIRCLE = "SQUIRCLE"
+    private const val SIZE = 225
+    private const val DEFAULT_COLOR = 0xFFB39DDB.toInt()
+
+    fun shape(context: Context): String =
+        context.getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getString(PREF_SHAPE, null) ?: SHAPE_CIRCLE
+
+    fun color(context: Context, eventColor: Int?): Int {
+        val hsl = FloatArray(3)
+        ColorUtils.colorToHSL(eventColor ?: ThemeUtil.getThemeColor(context) ?: DEFAULT_COLOR, hsl)
+        hsl[2] = hsl[2].coerceIn(0.5f, 0.7f)
+        return ColorUtils.HSLToColor(hsl)
+    }
+
+    fun render(color: Int, strength: Float, shape: String): Bitmap {
+        val pixels = IntArray(SIZE * SIZE) { Color.BLACK }
+        if (strength > 0f) {
+            val exponent = if (shape == SHAPE_SQUIRCLE) 4f else 2f
+            val innerEdge = 0.8f - 0.52f * strength
+            val peak = 0.26f + 0.22f * strength
+            val red = Color.red(color)
+            val green = Color.green(color)
+            val blue = Color.blue(color)
+            // Dithering keeps the dark end of the glow from banding
+            val random = Random(0)
+            for (row in 0 until SIZE) {
+                val y = (row + 0.5f) / SIZE * 2f - 1f
+                val fade = smoothStep(-0.6f, 1f, -y) * peak
+                if (fade <= 0f) break
+                for (column in 0 until SIZE) {
+                    val x = (column + 0.5f) / SIZE * 2f - 1f
+                    val distance = (abs(x).pow(exponent) + abs(y).pow(exponent)).pow(1f / exponent)
+                    val alpha = smoothStep(innerEdge, 1.1f, distance) * fade
+                    if (alpha <= 0f) continue
+                    val noise = random.nextFloat()
+                    pixels[row * SIZE + column] = Color.rgb(
+                        (red * alpha + noise).toInt().coerceAtMost(255),
+                        (green * alpha + noise).toInt().coerceAtMost(255),
+                        (blue * alpha + noise).toInt().coerceAtMost(255),
+                    )
+                }
+            }
+        }
+        return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888)
+    }
+
+    private fun smoothStep(start: Float, end: Float, value: Float): Float {
+        val t = ((value - start) / (end - start)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+}

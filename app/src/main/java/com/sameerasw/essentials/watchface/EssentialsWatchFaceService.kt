@@ -1,5 +1,6 @@
 package com.sameerasw.essentials.watchface
 
+import com.sameerasw.essentials.utils.EdgeGlow
 import com.sameerasw.essentials.services.CalendarDataListenerService
 import com.sameerasw.essentials.services.EventIcons
 import com.sameerasw.essentials.services.HiddenEvents
@@ -7,16 +8,15 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -258,7 +258,8 @@ class EssentialsCanvasRenderer(
     private val circleOutlinePaint = Paint()
     private val trackPaint = Paint()
     private val progressPaint = Paint()
-    private val bgGradientPaint = Paint()
+    private val glowPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private var glowCache: Pair<Triple<Int, Float, String>, Bitmap>? = null
     private var typefaceFlex: Typeface? = null
     private var typefaceGrowth: Typeface? = null
     private var typefaceInflate: Typeface? = null
@@ -369,10 +370,6 @@ class EssentialsCanvasRenderer(
         circleOutlinePaint.apply {
             color = getTrackColor()
             style = Paint.Style.STROKE
-            isAntiAlias = true
-        }
-
-        bgGradientPaint.apply {
             isAntiAlias = true
         }
 
@@ -732,29 +729,8 @@ class EssentialsCanvasRenderer(
             }
 
             if (proximityFactor > 0f) {
-                val accent = getClockColor()
-                val darkFactor = 0.60f
-                val darkRed = (Color.red(accent) * darkFactor).toInt()
-                val darkGreen = (Color.green(accent) * darkFactor).toInt()
-                val darkBlue = (Color.blue(accent) * darkFactor).toInt()
-
-                val topAlpha = (40 + (190 * proximityFactor)).toInt().coerceIn(0, 255)
-                val midAlpha = (20 + (100 * proximityFactor)).toInt().coerceIn(0, 255)
-                val gradientHeight = height * (0.35f + (0.50f * proximityFactor))
-
-                val topAlphaColor = Color.argb(topAlpha, darkRed, darkGreen, darkBlue)
-                val midAlphaColor = Color.argb(midAlpha, darkRed, darkGreen, darkBlue)
-
-                bgGradientPaint.shader = LinearGradient(
-                    centerX,
-                    0f,
-                    centerX,
-                    gradientHeight,
-                    intArrayOf(topAlphaColor, midAlphaColor, Color.TRANSPARENT),
-                    floatArrayOf(0f, 0.40f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, 0f, width, height, bgGradientPaint)
+                val glow = glowBitmap(EdgeGlow.color(context, topInfo.iconColor), proximityFactor, EdgeGlow.shape(context))
+                canvas.drawBitmap(glow, null, bounds, glowPaint)
             }
         }
 
@@ -1277,6 +1253,12 @@ class EssentialsCanvasRenderer(
         }
 
         return null
+    }
+
+    private fun glowBitmap(color: Int, strength: Float, shape: String): Bitmap {
+        val key = Triple(color, strength, shape)
+        glowCache?.takeIf { it.first == key }?.let { return it.second }
+        return EdgeGlow.render(color, strength, shape).also { glowCache = key to it }
     }
 
     private var eventIcon: Pair<String, Drawable>? = null

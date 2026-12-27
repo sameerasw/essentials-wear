@@ -32,11 +32,12 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class GlanceComplicationService : SuspendingComplicationDataSourceService() {
+open class GlanceComplicationService : SuspendingComplicationDataSourceService() {
 
     private companion object {
         const val MAX_ARC_CHARS = 26
         const val MIN_TITLE_CHARS = 8
+        const val ONGOING_GLOW = 0.35f
     }
 
     private enum class GlanceType {
@@ -54,6 +55,7 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
         val text: String,
         val iconRes: Int,
         val icon: Icon? = null,
+        val color: Int? = null,
         val remainingMinutes: Long? = null,
         val glowMaxMinutes: Long = 120L,
         val glowPeakMinutes: Long = 15L,
@@ -132,22 +134,7 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
         val contentDescStr = if (info.title.isNullOrBlank()) info.text.ifBlank { getString(R.string.no_events) } else "${info.title} ${info.text}"
         val contentDesc = PlainComplicationText.Builder(contentDescStr).build()
 
-        val prefs = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE)
-        val showGlow = prefs.getBoolean("watchface_show_glow", true)
-
-        // Calculate Glow proximity factor (0.0 to 1.0)
-        val proximityFactor = if (showGlow && info.remainingMinutes != null && info.remainingMinutes <= info.glowMaxMinutes) {
-            val mins = info.remainingMinutes.coerceAtLeast(0L)
-            val peak = info.glowPeakMinutes
-            val maxM = info.glowMaxMinutes
-            if (maxM > peak) {
-                ((maxM - mins).toFloat() / (maxM - peak).toFloat()).coerceIn(0f, 1f)
-            } else {
-                1f
-            }
-        } else {
-            0f
-        }
+        val proximityFactor = glowStrength(info)
         val glowProgressPercent = (proximityFactor * 100f).coerceIn(0f, 100f)
 
         return when (request.complicationType) {
@@ -231,6 +218,23 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
                 .build()
             }
         }
+    }
+
+    private fun glowStrength(info: GlanceInfo): Float {
+        val showGlow = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean("watchface_show_glow", true)
+        val remaining = info.remainingMinutes?.coerceAtLeast(0L)
+        return when {
+            !showGlow || remaining == null || remaining > info.glowMaxMinutes -> 0f
+            info.glowMaxMinutes <= info.glowPeakMinutes -> 1f
+            else -> ((info.glowMaxMinutes - remaining).toFloat() / (info.glowMaxMinutes - info.glowPeakMinutes)).coerceIn(0f, 1f)
+        }
+    }
+
+    protected fun currentGlow(): Pair<Int?, Float> {
+        val info = calculateGlanceInfo()
+        val showGlow = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean("watchface_show_glow", true)
+        val isOngoingEvent = info.type == GlanceType.EVENT && info.remainingMinutes == null
+        return info.color to if (showGlow && isOngoingEvent) ONGOING_GLOW else glowStrength(info)
     }
 
     private fun fitToArc(title: String?, text: String): Pair<String?, String> {
@@ -332,6 +336,7 @@ class GlanceComplicationService : SuspendingComplicationDataSourceService() {
                         text = timeStr,
                         iconRes = R.drawable.rounded_calendar_today_24,
                         icon = EventIcons.icon(this, selectedEvent.icon),
+                        color = selectedEvent.color,
                         remainingMinutes = remainingMinsForGlow,
                         glowMaxMinutes = glowMax,
                         glowPeakMinutes = glowPeak,

@@ -15,6 +15,7 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.WearableListenerService
 import com.google.gson.Gson
 import com.sameerasw.essentials.utils.EdgeGlow
+import com.sameerasw.essentials.utils.MaterialYou
 import com.sameerasw.essentials.R
 import com.sameerasw.essentials.tile.MainTileService
 import com.sameerasw.essentials.tile.PhoneBatteryTileService
@@ -118,6 +119,7 @@ class CalendarDataListenerService : WearableListenerService() {
                 val flashlightPulseEnabled = dataMap.getBoolean("flashlight_pulse_enabled", false)
                 val aodState = dataMap.getInt("aod_state", 0)
                 val watchControlsLayout = dataMap.getString("watch_controls_layout", "")
+                MaterialYou.save(this, dataMap)
                 CustomControls.saveStates(this, dataMap.getString("watch_control_states", "{}"))
                 val tapToWakeEnabled = dataMap.getBoolean("tap_to_wake_enabled", true)
                 val watchSyncSoundModeEnabled = dataMap.getBoolean("watch_sync_sound_mode_enabled", false)

@@ -8,8 +8,10 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import com.sameerasw.essentials.complication.DateComplicationService
 import com.sameerasw.essentials.complication.GlanceComplicationService
 import com.sameerasw.essentials.complication.MainComplicationService
+import com.sameerasw.essentials.complication.WatchBatteryComplicationService
 import com.sameerasw.essentials.complication.WatchfaceGlowComplicationService
 
 object GlanceUpdater {
@@ -18,6 +20,8 @@ object GlanceUpdater {
         GlanceComplicationService::class.java,
         WatchfaceGlowComplicationService::class.java,
         MainComplicationService::class.java,
+        WatchBatteryComplicationService::class.java,
+        DateComplicationService::class.java,
     )
     private var lastMinute = -1L
 

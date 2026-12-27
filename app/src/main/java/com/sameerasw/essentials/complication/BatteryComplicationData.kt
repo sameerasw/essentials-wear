@@ -14,6 +14,7 @@ import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.data.SmallImage
 import androidx.wear.watchface.complications.data.SmallImageComplicationData
 import androidx.wear.watchface.complications.data.SmallImageType
+import com.sameerasw.essentials.utils.MaterialYou
 
 internal fun batteryComplicationData(
     context: Context,
@@ -31,12 +32,14 @@ internal fun batteryComplicationData(
 
     return when (type) {
         ComplicationType.RANGED_VALUE -> {
+            val color = MaterialYou.color(context)
             RangedValueComplicationData.Builder(
                 value = levelSafe.toFloat(),
-                min = 0f,
+                min = rangedMin(color),
                 max = 100f,
                 contentDescription = contentDescription
             )
+            .setColor(color)
             .setText(PlainComplicationText.Builder(textValue).build())
             .setMonochromaticImage(monochromaticImage)
             .setTapAction(tapAction)

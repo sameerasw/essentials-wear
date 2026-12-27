@@ -87,6 +87,7 @@ fun YourAndroidScreen() {
     val watchControlsLayoutState = remember { mutableStateOf(prefs.getString("phone_watch_controls_layout", defaultLayout) ?: defaultLayout) }
 
     var customControls by remember { mutableStateOf(CustomControls.load(context)) }
+    var controlStates by remember { mutableStateOf(CustomControls.loadStates(context)) }
 
     // Local brightness for smooth crown adjustment
     var localFlashlightLevel by remember { mutableStateOf(flashlightLevelState.value.toFloat()) }
@@ -129,6 +130,7 @@ fun YourAndroidScreen() {
                     "phone_flashlight_pulse_enabled" -> flashlightPulseEnabledState.value = p.getBoolean(key, false)
                     "phone_aod_state" -> aodStateState.value = p.getInt(key, 0)
                     "phone_tap_to_wake_enabled" -> tapToWakeEnabledState.value = p.getBoolean(key, true)
+                    CustomControls.STATES_PREF_KEY -> controlStates = CustomControls.loadStates(context)
                     CustomControls.PREF_KEY -> customControls = CustomControls.load(context)
                     "phone_watch_controls_layout" -> watchControlsLayoutState.value = p.getString(key, defaultLayout) ?: defaultLayout
                 }
@@ -241,6 +243,7 @@ fun YourAndroidScreen() {
                         customControls[key]?.let { control ->
                             CustomControlButton(
                                 control = control,
+                                isOn = controlStates[control.id] == true,
                                 accentColor = lightAccentColor,
                                 enabled = isDeviceFound,
                                 onClick = {
@@ -502,6 +505,7 @@ fun YourAndroidScreen() {
 @Composable
 private fun CustomControlButton(
     control: CustomControl,
+    isOn: Boolean,
     accentColor: Color,
     enabled: Boolean,
     onClick: () -> Unit
@@ -511,10 +515,12 @@ private fun CustomControlButton(
         onClick = onClick,
         modifier = Modifier
             .size(52.dp)
-            .border(BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)), CircleShape),
+            .then(
+                if (isOn) Modifier else Modifier.border(BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)), CircleShape)
+            ),
         colors = ButtonDefaults.buttonColors(
-            backgroundColor = Color.Transparent,
-            contentColor = Color.White
+            backgroundColor = if (isOn) accentColor else Color.Transparent,
+            contentColor = if (isOn) Color.Black else Color.White
         ),
         shape = CircleShape,
         enabled = enabled

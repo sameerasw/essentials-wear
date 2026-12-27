@@ -22,6 +22,7 @@ data class CustomControl(
 
 object CustomControls {
     const val PREF_KEY = "phone_watch_custom_controls"
+    const val STATES_PREF_KEY = "phone_watch_control_states"
     const val KEY_PREFIX = "custom:"
     const val DATA_PATH = "/watch_controls"
     const val RUN_PATH = "/run_watch_control"
@@ -40,6 +41,18 @@ object CustomControls {
     } catch (e: Exception) {
         Log.e(TAG, "Failed to read custom controls", e)
         emptyMap()
+    }
+
+    fun loadStates(context: Context): Map<String, Boolean> = try {
+        val states = JSONObject(prefs(context).getString(STATES_PREF_KEY, "{}") ?: "{}")
+        states.keys().asSequence().associateWith { states.getBoolean(it) }
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to read control states", e)
+        emptyMap()
+    }
+
+    fun saveStates(context: Context, states: String) {
+        prefs(context).edit().putString(STATES_PREF_KEY, states).apply()
     }
 
     @Synchronized
@@ -76,7 +89,7 @@ object CustomControls {
     }
 
     fun clear(context: Context) {
-        prefs(context).edit().remove(PREF_KEY).apply()
+        prefs(context).edit().remove(PREF_KEY).remove(STATES_PREF_KEY).apply()
         File(context.filesDir, "watch_controls").deleteRecursively()
     }
 

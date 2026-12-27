@@ -130,6 +130,7 @@ class CalendarDataListenerService : WearableListenerService() {
                 val flashlightPulseEnabled = dataMap.getBoolean("flashlight_pulse_enabled", false)
                 val aodState = dataMap.getInt("aod_state", 0)
                 val watchControlsLayout = dataMap.getString("watch_controls_layout", "")
+                CustomControls.saveStates(this, dataMap.getString("watch_control_states", "{}"))
                 val tapToWakeEnabled = dataMap.getBoolean("tap_to_wake_enabled", true)
                 val watchSyncSoundModeEnabled = dataMap.getBoolean("watch_sync_sound_mode_enabled", false)
 

@@ -23,6 +23,7 @@ import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.tiles.SuspendingTileService
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.sameerasw.essentials.services.HiddenEvents
 import com.sameerasw.essentials.R
 
 private const val RESOURCES_VERSION = "0"
@@ -43,6 +44,11 @@ class MainTileService : SuspendingTileService() {
 
     companion object {
         fun getSyncedEvents(context: Context): List<com.sameerasw.essentials.services.CalendarDataListenerService.CalendarEvent> {
+            val hidden = HiddenEvents.load(context)
+            return getAllEvents(context).filter { HiddenEvents.keyOf(it) !in hidden }
+        }
+
+        fun getAllEvents(context: Context): List<com.sameerasw.essentials.services.CalendarDataListenerService.CalendarEvent> {
             val events = mutableListOf<com.sameerasw.essentials.services.CalendarDataListenerService.CalendarEvent>()
 
             // Read events synced from phone

@@ -6,6 +6,9 @@
     <string name="complication_label">Schedule</string>
     <string name="no_events">Nothing Scheduled</string>
     <string name="upcoming_agenda">Schedule</string>
+    <string name="event_view_on_phone">View on phone</string>
+    <string name="event_hide">Hide</string>
+    <string name="event_unhide">Unhide</string>
     <string name="upcoming_header">Upcoming</string>
     <string name="open_app">Open App</string>
     <string name="feature_schedule">Schedule</string>

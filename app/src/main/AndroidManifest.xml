@@ -279,6 +279,10 @@
         </activity>
 
         <activity
+            android:name="androidx.wear.activity.ConfirmationActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".presentation.launcher.AppLauncherActivity"
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault" />

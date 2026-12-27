@@ -1,6 +1,7 @@
 package com.sameerasw.essentials.watchface
 
 import com.sameerasw.essentials.services.CalendarDataListenerService
+import com.sameerasw.essentials.services.HiddenEvents
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
@@ -235,6 +236,7 @@ class EssentialsCanvasRenderer(
             key == "phone_flashlight_on" ||
             key == "phone_ringer_mode" ||
             key == "synced_calendar_events" ||
+            key == HiddenEvents.PREF_KEY ||
             key?.startsWith("watchface_") == true
         ) {
             updateThemeColor()

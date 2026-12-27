@@ -1,5 +1,7 @@
 package com.sameerasw.essentials.watchface
 
+import com.sameerasw.essentials.services.CalendarDataListenerService
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -61,6 +63,26 @@ class EssentialsWatchFaceService : WatchFaceService() {
     companion object {
         const val LEFT_COMPLICATION_ID = 100
         const val RIGHT_COMPLICATION_ID = 101
+
+        @Volatile
+        private var isRunning = false
+
+        fun isActive(context: Context): Boolean =
+            isRunning || runCatching {
+                WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName
+            }.getOrDefault(false)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        isRunning = true
+        CalendarDataListenerService.sendStatusUpdateToPhone(applicationContext)
+    }
+
+    override fun onDestroy() {
+        isRunning = false
+        CalendarDataListenerService.sendStatusUpdateToPhone(applicationContext)
+        super.onDestroy()
     }
 
     private fun getClockColor(): Int {

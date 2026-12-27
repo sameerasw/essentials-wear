@@ -23,6 +23,7 @@ import com.sameerasw.essentials.update.UpdateStore
 import com.sameerasw.essentials.utils.HapticUtil
 import com.sameerasw.essentials.utils.SoundUtil
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import com.sameerasw.essentials.watchface.EssentialsWatchFaceService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -41,6 +42,7 @@ class CalendarDataListenerService : WearableListenerService() {
                 put("version_code", com.sameerasw.essentials.BuildConfig.VERSION_CODE)
                 put("version_name", com.sameerasw.essentials.BuildConfig.VERSION_NAME)
                 put("in_app_update", true)
+                put("builtin_watchface_active", EssentialsWatchFaceService.isActive(context))
                 put("can_install", context.packageManager.canRequestPackageInstalls())
             }
             val data = jsonObj.toString().toByteArray(Charsets.UTF_8)

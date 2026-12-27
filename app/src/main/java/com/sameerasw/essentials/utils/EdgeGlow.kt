@@ -26,8 +26,12 @@ object EdgeGlow {
     }
 
     fun color(context: Context, eventColor: Int?): Int {
+        val color = eventColor?.takeIf { isDynamic(context) }
+            ?: MaterialYou.color(context)
+            ?: ThemeUtil.getThemeColor(context)
+            ?: DEFAULT_COLOR
         val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(eventColor?.takeIf { isDynamic(context) } ?: ThemeUtil.getThemeColor(context) ?: DEFAULT_COLOR, hsl)
+        ColorUtils.colorToHSL(color, hsl)
         hsl[2] = hsl[2].coerceIn(0.5f, 0.7f)
         return ColorUtils.HSLToColor(hsl)
     }

@@ -134,8 +134,8 @@ open class GlanceComplicationService : SuspendingComplicationDataSourceService()
         val contentDescStr = if (info.title.isNullOrBlank()) info.text.ifBlank { getString(R.string.no_events) } else "${info.title} ${info.text}"
         val contentDesc = PlainComplicationText.Builder(contentDescStr).build()
 
-        val proximityFactor = glowStrength(info)
-        val glowProgressPercent = (proximityFactor * 100f).coerceIn(0f, 100f)
+        val showGlow = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean("watchface_show_glow", true)
+        val glowProgressPercent = if (showGlow) glowStrength(info) * 100f else 0f
 
         return when (request.complicationType) {
             ComplicationType.SHORT_TEXT -> {
@@ -221,10 +221,9 @@ open class GlanceComplicationService : SuspendingComplicationDataSourceService()
     }
 
     private fun glowStrength(info: GlanceInfo): Float {
-        val showGlow = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean("watchface_show_glow", true)
         val remaining = info.remainingMinutes?.coerceAtLeast(0L)
         return when {
-            !showGlow || remaining == null || remaining > info.glowMaxMinutes -> 0f
+            remaining == null || remaining > info.glowMaxMinutes -> 0f
             info.glowMaxMinutes <= info.glowPeakMinutes -> 1f
             else -> ((info.glowMaxMinutes - remaining).toFloat() / (info.glowMaxMinutes - info.glowPeakMinutes)).coerceIn(0f, 1f)
         }
@@ -232,9 +231,8 @@ open class GlanceComplicationService : SuspendingComplicationDataSourceService()
 
     protected fun currentGlow(): Pair<Int?, Float> {
         val info = calculateGlanceInfo()
-        val showGlow = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean("watchface_show_glow", true)
         val isOngoingEvent = info.type == GlanceType.EVENT && info.remainingMinutes == null
-        return info.color to if (showGlow && isOngoingEvent) ONGOING_GLOW else glowStrength(info)
+        return info.color to if (isOngoingEvent) ONGOING_GLOW else glowStrength(info)
     }
 
     private fun fitToArc(title: String?, text: String): Pair<String?, String> {

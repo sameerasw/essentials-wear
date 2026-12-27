@@ -13,6 +13,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
@@ -207,7 +208,8 @@ private data class TopScheduleInfo(
     val remainingMinutes: Long? = null,
     val glowMaxMinutes: Long = 120L,
     val glowPeakMinutes: Long = 15L,
-    val iconColor: Int? = null
+    val iconColor: Int? = null,
+    val titleLength: Int = 0
 )
 
 class EssentialsCanvasRenderer(
@@ -990,13 +992,26 @@ class EssentialsCanvasRenderer(
                 canvas.drawTextOnPath(dateText, topPath, 0f, 0f, datePaint)
             } else {
                 val accentColor = getClockColor()
+                val eventColor = EdgeGlow.textColor(context, topInfo.iconColor)
                 topEventPaint.textSize = height * 0.065f
-                canvas.drawTextOnPath(topInfo.text, topPath, 0f, 0f, topEventPaint)
+                if (eventColor == null) {
+                    canvas.drawTextOnPath(topInfo.text, topPath, 0f, 0f, topEventPaint)
+                } else {
+                    val title = topInfo.text.take(topInfo.titleLength)
+                    val titleWidth = topEventPaint.measureText(title)
+                    val start = (PathMeasure(topPath, false).length - topEventPaint.measureText(topInfo.text)) / 2f
+                    topEventPaint.textAlign = Paint.Align.LEFT
+                    topEventPaint.color = eventColor
+                    canvas.drawTextOnPath(title, topPath, start, 0f, topEventPaint)
+                    topEventPaint.color = Color.WHITE
+                    canvas.drawTextOnPath(topInfo.text.drop(topInfo.titleLength), topPath, start + titleWidth, 0f, topEventPaint)
+                    topEventPaint.textAlign = Paint.Align.CENTER
+                }
 
                 val topIcon = topInfo.iconDrawable ?: calendarIconDrawable
                 val topIconSize = (height * 0.065f).toInt()
                 val topIconY = centerY - (height * 0.35f)
-                drawTintedDrawable(canvas, topIcon, centerX, topIconY, topIconSize, topInfo.iconColor ?: accentColor)
+                drawTintedDrawable(canvas, topIcon, centerX, topIconY, topIconSize, eventColor ?: accentColor)
             }
         }
 
@@ -1123,6 +1138,7 @@ class EssentialsCanvasRenderer(
                         "$cleanTitle $timeStr",
                         eventIconDrawable(selectedEvent.icon),
                         iconColor = selectedEvent.color,
+                        titleLength = cleanTitle.length,
                         remainingMinutes = remainingMinsForGlow,
                         glowMaxMinutes = glowMax,
                         glowPeakMinutes = glowPeak

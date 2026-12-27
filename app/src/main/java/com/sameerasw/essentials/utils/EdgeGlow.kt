@@ -26,12 +26,22 @@ object EdgeGlow {
     }
 
     fun color(context: Context, eventColor: Int?): Int {
-        val isDynamic = context.getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean(PREF_DYNAMIC_COLOR, true)
         val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(eventColor?.takeIf { isDynamic } ?: ThemeUtil.getThemeColor(context) ?: DEFAULT_COLOR, hsl)
+        ColorUtils.colorToHSL(eventColor?.takeIf { isDynamic(context) } ?: ThemeUtil.getThemeColor(context) ?: DEFAULT_COLOR, hsl)
         hsl[2] = hsl[2].coerceIn(0.5f, 0.7f)
         return ColorUtils.HSLToColor(hsl)
     }
+
+    fun textColor(context: Context, eventColor: Int?): Int? {
+        if (eventColor == null || !isDynamic(context)) return null
+        val hsl = FloatArray(3)
+        ColorUtils.colorToHSL(eventColor, hsl)
+        hsl[2] = hsl[2].coerceAtLeast(0.75f)
+        return ColorUtils.HSLToColor(hsl)
+    }
+
+    private fun isDynamic(context: Context): Boolean =
+        context.getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean(PREF_DYNAMIC_COLOR, true)
 
     fun render(color: Int, strength: Float, shape: String): Bitmap {
         if (shape == STYLE_TINT) return renderTint(color, strength)

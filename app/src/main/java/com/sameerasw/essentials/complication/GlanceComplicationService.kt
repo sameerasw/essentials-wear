@@ -8,6 +8,7 @@ import android.graphics.drawable.Icon
 import android.os.BatteryManager
 import android.provider.AlarmClock
 import android.text.format.DateFormat
+import androidx.wear.watchface.complications.data.ColorRamp
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.GoalProgressComplicationData
@@ -27,6 +28,7 @@ import com.sameerasw.essentials.services.EventIcons
 import com.sameerasw.essentials.presentation.MainActivity
 import com.sameerasw.essentials.services.FlashlightToggleReceiver
 import com.sameerasw.essentials.tile.MainTileService
+import com.sameerasw.essentials.utils.EdgeGlow
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -38,6 +40,7 @@ open class GlanceComplicationService : SuspendingComplicationDataSourceService()
         const val MAX_ARC_CHARS = 26
         const val MIN_TITLE_CHARS = 8
         const val ONGOING_GLOW = 0.35f
+        const val COLORED_MIN = -1f
     }
 
     private enum class GlanceType {
@@ -164,15 +167,20 @@ open class GlanceComplicationService : SuspendingComplicationDataSourceService()
                     .build()
             }
             ComplicationType.RANGED_VALUE -> {
+                val (title, text) = fitToArc(info.title, info.text)
+                val textColor = EdgeGlow.textColor(this, info.color)
                 val builder = RangedValueComplicationData.Builder(
                     value = glowProgressPercent,
-                    min = 0f,
+                    min = if (textColor != null) COLORED_MIN else 0f, // The watchface reads a negative min as "use the ramp color"
                     max = 100f,
                     contentDescription = contentDesc
                 )
-                .setText(PlainComplicationText.Builder(info.text).build())
-                if (info.title != null) {
-                    builder.setTitle(PlainComplicationText.Builder(info.title).build())
+                .setText(PlainComplicationText.Builder(text).build())
+                if (title != null) {
+                    builder.setTitle(PlainComplicationText.Builder(title).build())
+                }
+                if (textColor != null) {
+                    builder.setColorRamp(ColorRamp(intArrayOf(textColor), interpolated = false))
                 }
                 builder.setMonochromaticImage(monochromaticImage)
                     .setTapAction(info.tapAction)

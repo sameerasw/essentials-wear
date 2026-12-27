@@ -1,6 +1,7 @@
 package com.sameerasw.essentials.presentation.settings
 
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -35,8 +36,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.DisposableEffect
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.google.android.gms.wearable.Wearable
 import com.sameerasw.essentials.R
+import com.sameerasw.essentials.complication.PhoneBatteryComplicationService
 import com.sameerasw.essentials.presentation.components.EssentialsChip
 import com.sameerasw.essentials.presentation.components.EssentialsScreen
 import com.sameerasw.essentials.presentation.components.EssentialsTitle
@@ -93,6 +96,7 @@ fun SettingsScreen() {
 
     val isSyncEnabled = remember { mutableStateOf(prefs.getBoolean("phone_watch_sync_sound_mode_enabled", false)) }
     val isNotificationSoundsEnabled = remember { mutableStateOf(prefs.getBoolean("prefs_notification_sounds_enabled", true)) }
+    val usesPhoneBatteryIcon = remember { mutableStateOf(prefs.getBoolean(PhoneBatteryComplicationService.PREF_PHONE_ICON, false)) }
     val isNotificationOverlayEnabled = remember { mutableStateOf(prefs.getBoolean("prefs_notification_overlay_enabled", true)) }
 
     DisposableEffect(Unit) {
@@ -251,6 +255,43 @@ fun SettingsScreen() {
                 toggleControl = {
                     Switch(
                         checked = isNotificationOverlayEnabled.value,
+                        enabled = true
+                    )
+                },
+                colors = ToggleChipDefaults.toggleChipColors(
+                    checkedStartBackgroundColor = tonedThemeColor,
+                    checkedEndBackgroundColor = tonedThemeColor,
+                    uncheckedStartBackgroundColor = tonedThemeColor.copy(alpha = 0.5f),
+                    uncheckedEndBackgroundColor = tonedThemeColor.copy(alpha = 0.5f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Phone Battery Complication Icon Toggle
+        item {
+            ToggleChip(
+                checked = usesPhoneBatteryIcon.value,
+                onCheckedChange = { checked ->
+                    HapticUtil.performUIHaptic(view)
+                    usesPhoneBatteryIcon.value = checked
+                    prefs.edit().putBoolean(PhoneBatteryComplicationService.PREF_PHONE_ICON, checked).apply()
+                    ComplicationDataSourceUpdateRequester
+                        .create(context, ComponentName(context, PhoneBatteryComplicationService::class.java))
+                        .requestUpdateAll()
+                },
+                label = { Text(stringResource(R.string.phone_battery_phone_icon_title), maxLines = 1) },
+                secondaryLabel = { Text(stringResource(R.string.phone_battery_complication_label), maxLines = 1) },
+                appIcon = {
+                    Icon(
+                        painter = painterResource(id = R.drawable.rounded_mobile_24),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                toggleControl = {
+                    Switch(
+                        checked = usesPhoneBatteryIcon.value,
                         enabled = true
                     )
                 },

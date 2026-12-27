@@ -3,24 +3,18 @@ package com.sameerasw.essentials.complication
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.Icon
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
-import androidx.wear.watchface.complications.data.GoalProgressComplicationData
-import androidx.wear.watchface.complications.data.MonochromaticImage
-import androidx.wear.watchface.complications.data.MonochromaticImageComplicationData
-import androidx.wear.watchface.complications.data.PlainComplicationText
-import androidx.wear.watchface.complications.data.RangedValueComplicationData
-import androidx.wear.watchface.complications.data.ShortTextComplicationData
-import androidx.wear.watchface.complications.data.SmallImage
-import androidx.wear.watchface.complications.data.SmallImageComplicationData
-import androidx.wear.watchface.complications.data.SmallImageType
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import com.sameerasw.essentials.R
 import com.sameerasw.essentials.presentation.MainActivity
 
 class PhoneBatteryComplicationService : SuspendingComplicationDataSourceService() {
+
+    companion object {
+        const val PREF_PHONE_ICON = "prefs_phone_battery_phone_icon"
+    }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         return createComplicationData(85, isCharging = false, type)
@@ -39,79 +33,16 @@ class PhoneBatteryComplicationService : SuspendingComplicationDataSourceService(
         isCharging: Boolean,
         type: ComplicationType
     ): ComplicationData {
-        val phoneLevelSafe = if (phoneLevel < 0) 0 else phoneLevel
-        val textValue = if (phoneLevel < 0) "--" else "$phoneLevelSafe%"
-        val contentDescription = PlainComplicationText.Builder(
-            if (isCharging) "Phone Battery $phoneLevelSafe% Charging" else "Phone Battery $phoneLevelSafe%"
-        ).build()
-
-        val iconRes = getBatteryIconRes(phoneLevel, isCharging)
-        val icon = Icon.createWithResource(this, iconRes)
-        val monochromaticImage = MonochromaticImage.Builder(icon).build()
-        val tapAction = getTapAction()
-
-        return when (type) {
-            ComplicationType.RANGED_VALUE -> {
-                RangedValueComplicationData.Builder(
-                    value = phoneLevelSafe.toFloat(),
-                    min = 0f,
-                    max = 100f,
-                    contentDescription = contentDescription
-                )
-                .setText(PlainComplicationText.Builder(textValue).build())
-                .setMonochromaticImage(monochromaticImage)
-                .setTapAction(tapAction)
-                .build()
-            }
-            ComplicationType.GOAL_PROGRESS -> {
-                GoalProgressComplicationData.Builder(
-                    value = phoneLevelSafe.toFloat(),
-                    targetValue = 100f,
-                    contentDescription = contentDescription
-                )
-                .setText(PlainComplicationText.Builder(textValue).build())
-                .setMonochromaticImage(monochromaticImage)
-                .setTapAction(tapAction)
-                .build()
-            }
-            ComplicationType.SHORT_TEXT -> {
-                ShortTextComplicationData.Builder(
-                    text = PlainComplicationText.Builder(textValue).build(),
-                    contentDescription = contentDescription
-                )
-                .setMonochromaticImage(monochromaticImage)
-                .setTapAction(tapAction)
-                .build()
-            }
-            ComplicationType.SMALL_IMAGE -> {
-                SmallImageComplicationData.Builder(
-                    smallImage = SmallImage.Builder(
-                        image = icon,
-                        type = SmallImageType.ICON
-                    ).build(),
-                    contentDescription = contentDescription
-                )
-                .setTapAction(tapAction)
-                .build()
-            }
-            ComplicationType.MONOCHROMATIC_IMAGE -> {
-                MonochromaticImageComplicationData.Builder(
-                    monochromaticImage = monochromaticImage,
-                    contentDescription = contentDescription
-                )
-                .setTapAction(tapAction)
-                .build()
-            }
-            else -> {
-                ShortTextComplicationData.Builder(
-                    text = PlainComplicationText.Builder(textValue).build(),
-                    contentDescription = contentDescription
-                )
-                .setMonochromaticImage(monochromaticImage)
-                .setTapAction(tapAction)
-                .build()
-            }
-        }
+        val description = "Phone Battery ${phoneLevel.coerceAtLeast(0)}%"
+        val usesPhoneIcon = getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE).getBoolean(PREF_PHONE_ICON, false)
+        return batteryComplicationData(
+            context = this,
+            type = type,
+            level = phoneLevel,
+            description = if (isCharging) "$description Charging" else description,
+            iconRes = if (usesPhoneIcon) R.drawable.rounded_mobile_24 else getBatteryIconRes(phoneLevel, isCharging),
+            tapAction = getTapAction()
+        )
     }
 
     private fun getBatteryIconRes(level: Int, isCharging: Boolean): Int {

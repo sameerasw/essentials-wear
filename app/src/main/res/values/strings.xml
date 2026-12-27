@@ -15,6 +15,8 @@
     <string name="phone_battery">Phone Battery</string>
     <string name="phone_battery_short">Phone</string>
     <string name="phone_battery_complication_label">Phone Battery</string>
+    <string name="watch_battery_complication_label">Watch Battery</string>
+    <string name="phone_battery_phone_icon_title">Use phone icon</string>
     <string name="glance_complication_label">At a Glance</string>
     <string name="dual_battery_complication_label">Dual Battery Status</string>
     <string name="time_day_complication_label">Time &amp; Day</string>
